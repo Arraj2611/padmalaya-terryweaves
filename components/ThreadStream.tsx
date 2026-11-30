@@ -28,13 +28,19 @@ export default function ThreadStream() {
     let threads: Thread[] = [];
     let visible = true, small = false, acc = 0;
     const p = { x: -9999, y: -9999 };
+    const QUIET = 14000;
+    let lastActive = performance.now();
+    const wake = () => {
+      lastActive = performance.now();
+      kick();
+    };
 
     function build() {
       const r = hero.getBoundingClientRect();
       W = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
       small = W < 700;
-      x = setup(cv, W, H, small ? 1 : dprCap(2));
+      x = setup(cv, W, H, small ? 1 : dprCap(1.5));
       const count = W < 600 ? 7 : W < 1000 ? 11 : 15;
       step = W < 600 ? 38 : 54;
       N = Math.ceil(W / step) + 3;
@@ -62,13 +68,13 @@ export default function ThreadStream() {
     const px = new Float32Array(256), py = new Float32Array(256);
     const task = (dt: number, now: number) => {
       if (!visible || !x) return false;
-      // phones get 30 frames a second of drifting thread; it reads the same and costs half
-      if (small) {
-        acc += dt;
-        if (acc < 30) return true;
-        dt = acc;
-        acc = 0;
-      }
+      // the threads drift while someone is around; after a quiet spell they settle and the loop sleeps
+      if (now - lastActive > QUIET) return false;
+      // 30 frames a second of slowly drifting thread reads the same as 60 and costs half (25 on phones)
+      acc += dt;
+      if (acc < (small ? 40 : 30)) return true;
+      dt = acc;
+      acc = 0;
       x.clearRect(0, 0, W, H);
       const R = W < 600 ? 90 : 130, ease = 1 - Math.exp(-dt / 110);
       for (const t of threads) {
@@ -109,6 +115,7 @@ export default function ThreadStream() {
       const r = cv.getBoundingClientRect();
       p.x = e.clientX - r.left;
       p.y = e.clientY - r.top;
+      wake();
     };
     const leave = () => {
       p.x = -9999;
@@ -127,9 +134,11 @@ export default function ThreadStream() {
     });
     ro.observe(hero);
     hero.addEventListener("pointermove", move);
+    addEventListener("scroll", wake, { passive: true });
     hero.addEventListener("pointerleave", leave);
     hero.addEventListener("pointercancel", leave);
     return () => {
+      removeEventListener("scroll", wake);
       removeTask();
       unwatch();
       ro.disconnect();

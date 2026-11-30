@@ -26,6 +26,12 @@ export function kick() {
   requestAnimationFrame(loop);
 }
 
+/** Wakes the loop after `ms` (for tasks that idle between bursts, like a glint that comes round every few seconds). */
+export function wakeIn(ms: number) {
+  if (typeof window === "undefined") return;
+  window.setTimeout(kick, Math.max(0, ms));
+}
+
 export function addTask(fn: Task) {
   tasks.add(fn);
   kick();

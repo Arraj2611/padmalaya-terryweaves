@@ -2,7 +2,7 @@
 // A chaddar border woven across the full width when it scrolls into view; afterwards a glint
 // keeps running along its zari threads.
 import { useEffect, useRef } from "react";
-import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
+import { addTask, kick, wakeIn, watchVisible, watchWidth } from "@/lib/ticker";
 import { Weaver, bandCloth, dprCap, drawShuttle, glintMask, prefersReduced, setup } from "@/lib/weave";
 
 const SWEEP = 2600, PERIOD = 7600;
@@ -33,7 +33,7 @@ export default function LiveBand({ className = "" }: { className?: string }) {
       kick();
     }
 
-    const task = (dt: number) => {
+    const task = (dt: number, now: number) => {
       if (!st) return false;
       const w = st.weaver, x = st.fx;
       if (!w.done) {
@@ -51,10 +51,19 @@ export default function LiveBand({ className = "" }: { className?: string }) {
         }
         return false;
       }
-      st.t += dt;
-      const phase = (st.t % PERIOD) / SWEEP;
+      if (!st.t) st.t = now; // the glint clock starts when the band is first seen woven
+      const into = (now - st.t) % PERIOD, phase = into / SWEEP;
+      if (phase >= 1) {
+        // between sweeps: clear once and let the loop sleep until the light comes round again
+        if (st.dirty) {
+          x.clearRect(0, 0, st.W, st.H);
+          st.dirty = false;
+        }
+        wakeIn(PERIOD - into);
+        return false;
+      }
       x.clearRect(0, 0, st.W, st.H);
-      if (phase < 1) {
+      {
         const band = 260, u = -band + phase * (st.W + 2 * band);
         const g = x.createLinearGradient(u - band, 0, u + band, 0);
         g.addColorStop(0, "rgba(255,240,205,0)");

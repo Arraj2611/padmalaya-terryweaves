@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
+      // Rendered product pictures: cache a day, then serve the cached copy while checking for a new render.
+      {
+        source: "/:dir(hero|products)/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
       // The logo in sent emails is fetched by mail clients long after sending; keep it cacheable.
       { source: "/email/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
     ];

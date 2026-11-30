@@ -27,19 +27,25 @@ export default function LotusMark({ className, shineId }: { className?: string; 
     <svg className={className} viewBox="0 6 120 96" aria-hidden="true" focusable="false">
       {shineId && (
         <defs>
-          <linearGradient id={shineId} gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="120" y2="102">
+          <linearGradient
+            id={shineId}
+            gradientUnits="userSpaceOnUse"
+            x1="0" y1="6" x2="120" y2="102"
+            gradientTransform="translate(-170 -136)"
+          >
             <stop offset="0" stopColor="#fff" stopOpacity="0" />
             <stop offset=".4" stopColor="#fff" stopOpacity="0" />
             <stop offset=".5" stopColor="#FFF4D2" stopOpacity=".95" />
             <stop offset=".6" stopColor="#fff" stopOpacity="0" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            {/* one sweep, then rest: between sweeps nothing animates, so the page is not repainted */}
             <animateTransform
+              id={`${shineId}-sweep`}
               attributeName="gradientTransform"
               type="translate"
-              values="-170 -136; 170 136; 170 136"
-              keyTimes="0; .45; 1"
-              dur="4.6s"
-              repeatCount="indefinite"
+              values="-170 -136; 170 136"
+              dur="2.1s"
+              begin={`1s; ${shineId}-sweep.end+6s`}
             />
           </linearGradient>
         </defs>

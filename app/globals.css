@@ -169,6 +169,7 @@ button { font: inherit; }
 .stage canvas { position: absolute; top: 0; left: 0; }
 .stage canvas.cloth { position: relative; width: 100%; height: calc(100% - 68px); transition: box-shadow .8s; }
 .stage.done canvas.cloth { box-shadow: 0 30px 44px -30px rgba(24, 34, 83, .55); }
+.stage .loom-src { display: none; }
 .stage canvas.glint { mix-blend-mode: screen; pointer-events: none; }
 .stage canvas.fx, .stage canvas.shuttle { pointer-events: none; }
 @media (hover: hover) { .stage.done canvas.cloth { cursor: none; } }
@@ -209,7 +210,8 @@ button { font: inherit; }
 .ribbon-weft .ribbon-item { font-family: var(--f-deva); font-size: clamp(16px, 1.45vw, 20px); letter-spacing: 0; }
 .knot { width: 12px; height: 12px; flex: none; color: var(--zari); }
 .ribbon-weft .knot { color: var(--madder); }
-.ribbons:hover .ribbon-track { animation-play-state: paused; }
+.ribbons:hover .ribbon-track, .ribbons[data-off] .ribbon-track { animation-play-state: paused; }
+.loom[data-off] .loom-sway { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* ---------- sections ---------- */
@@ -615,7 +617,7 @@ section { scroll-margin-top: 80px; }
   }
   .wa-float::after {
     content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid var(--gold);
-    opacity: 0; animation: ping 4s 3s infinite;
+    opacity: 0; animation: ping 4s 3s 3; /* a few pings to catch the eye, then still */
   }
   .wa-float { transition: transform .35s var(--ease-out), opacity .25s; }
   .wa-float.away { transform: translateY(90px); opacity: 0; pointer-events: none; }

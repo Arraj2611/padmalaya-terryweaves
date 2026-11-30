@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Loupe from "@/components/Loupe";
 import Mill from "@/components/Mill";
+import OffscreenPause from "@/components/OffscreenPause";
 import PileBand from "@/components/PileBand";
 import Process from "@/components/Process";
 import Products from "@/components/Products";
@@ -29,6 +30,7 @@ export default function Home() {
       <Footer />
       <Loupe />
       <WhatsAppFloat />
+      <OffscreenPause />
     </>
   );
 }

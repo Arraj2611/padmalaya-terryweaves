@@ -192,14 +192,24 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       if (v && !started) {
         started = true;
         kick();
-        // the other colourways are likely next: warm them up quietly
-        setTimeout(() => STYLES[p.kind].forEach((st, s) => st.ways.forEach((_, i) => get(src(p.kind, s, i)))), 2500);
+
       }
     }, "0px", 0.35);
     const unwidth = watchWidth(stageEl, () => {
       if (size() && pic) weave(pic, false, false);
     });
     const unloupe = attachLoupe(cv);
+    // only fetch other colourways once someone reaches for the picker (each picture is ~300 KB)
+    const info = stageEl.parentElement?.querySelector(".prod-info");
+    let warmed = false;
+    const warm = () => {
+      if (warmed) return;
+      warmed = true;
+      STYLES[p.kind].forEach((st, s) => st.ways.forEach((_, i) => get(src(p.kind, s, i))));
+    };
+    info?.addEventListener("pointerenter", warm);
+    info?.addEventListener("focusin", warm);
+    info?.addEventListener("touchstart", warm, { passive: true });
     stageEl.addEventListener("pointermove", move);
     stageEl.addEventListener("pointerleave", leave);
     stageEl.addEventListener("pointerdown", down);
@@ -210,6 +220,9 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       unwatch();
       unwidth();
       unloupe();
+      info?.removeEventListener("pointerenter", warm);
+      info?.removeEventListener("focusin", warm);
+      info?.removeEventListener("touchstart", warm);
       engine.current = null;
       stageEl.removeEventListener("pointermove", move);
       stageEl.removeEventListener("pointerleave", leave);

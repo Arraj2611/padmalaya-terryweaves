@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { attachLoupe, inspect } from "@/lib/loupe";
 import { Reveal, loadImage } from "@/lib/reveal";
-import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
+import { addTask, kick, wakeIn, watchVisible, watchWidth } from "@/lib/ticker";
 import { dprCap, drawShuttle, makeFringe, mix, prefersReduced, setup, type Fringe } from "@/lib/weave";
 
 const IMG = { full: "/hero/chaddar.webp", small: "/hero/chaddar-sm.webp", glint: "/hero/glint.png" };
@@ -22,7 +22,7 @@ type State = {
   fx: CanvasRenderingContext2D; gx: CanvasRenderingContext2D; sx: CanvasRenderingContext2D;
   fringe: Fringe; weaver: Reveal;
   tie: number; tieT: number; grow: number;
-  mask: HTMLCanvasElement | null; glintT: number; glintDirty: boolean;
+  mask: HTMLCanvasElement | null; glintT: number; glintO: number | null; glintDirty: boolean;
   pointer: { x: number; y: number } | null;
   fxStill: boolean; shuttleShown: boolean;
 };
@@ -36,6 +36,7 @@ export default function LoomStage() {
   const fxRef = useRef<HTMLCanvasElement>(null);
   const shuttleRef = useRef<HTMLCanvasElement>(null);
   const hintRef = useRef<HTMLParagraphElement>(null);
+  const srcRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const tilt = tiltRef.current!, glow = glowRef.current!, stage = stageRef.current!;
@@ -69,7 +70,7 @@ export default function LoomStage() {
       s = {
         dpr, cs, W, Hc, L, FH, fx, gx, sx, fringe, weaver,
         tie: animate ? 0 : 1, tieT: 0, grow: animate ? 0 : 1,
-        mask: null, glintT: animate ? 0 : PERIOD - 900, glintDirty: false, pointer: null,
+        mask: null, glintT: animate ? 0 : PERIOD - 900, glintO: null, glintDirty: false, pointer: null,
         fxStill: false, shuttleShown: true,
       };
       inspect.delete(clothCv);
@@ -89,7 +90,7 @@ export default function LoomStage() {
       }
       if (pic) inspect.set(clothCv, { img: pic, w: s.W, h: s.Hc });
       // the pick glass always gets the full-resolution threads
-      if (pic && !pic.src.endsWith(IMG.full)) {
+      if (pic && !(pic.currentSrc || pic.src).endsWith(IMG.full)) {
         const { W, Hc } = s;
         loadImage(IMG.full).then((im) => {
           if (!dead && s && s.W === W) inspect.set(clothCv, { img: im, w: W, h: Hc });
@@ -133,17 +134,20 @@ export default function LoomStage() {
       s.shuttleShown = true;
     }
 
-    function drawGlint(dt: number) {
-      if (!s || !s.mask) return;
-      s.glintT += dt;
-      const phase = (s.glintT % PERIOD) / SWEEP, sweeping = phase < 1;
+    /** returns true while it needs frames; between sweeps it sleeps and wakes the loop for the next one */
+    function drawGlint(now: number) {
+      if (!s || !s.mask) return false;
+      if (s.glintO === null) s.glintO = now - s.glintT; // the glint clock starts when the cloth is finished
+      const into = (now - s.glintO) % PERIOD;
+      const phase = into / SWEEP, sweeping = phase < 1;
       const g = s.gx, W = s.W, H = s.Hc;
       if (!sweeping && !s.pointer) {
         if (s.glintDirty) {
           g.clearRect(0, 0, W, H);
           s.glintDirty = false;
         }
-        return;
+        wakeIn(PERIOD - into);
+        return false;
       }
       g.globalCompositeOperation = "source-over";
       g.clearRect(0, 0, W, H);
@@ -177,6 +181,7 @@ export default function LoomStage() {
         g.fillRect(0, 0, W, H);
       }
       s.glintDirty = true;
+      return true;
     }
 
     /** eases the tilt towards the cursor; returns true while it is still moving */
@@ -191,7 +196,7 @@ export default function LoomStage() {
       return true;
     }
 
-    const task = (dt: number) => {
+    const task = (dt: number, now: number) => {
       if (!s) return false;
       let active = false;
       const w = s.weaver;
@@ -216,10 +221,7 @@ export default function LoomStage() {
       drawFringe();
       drawShuttleStrip();
       if (visible && !reduce) {
-        if (w.done && s.tie >= 1) {
-          drawGlint(dt);
-          active = true; // the glint keeps coming round while the hero is on screen
-        }
+        if (w.done && s.tie >= 1 && drawGlint(now)) active = true;
         if (stepTilt(dt)) active = true;
       }
       return active;
@@ -271,12 +273,20 @@ export default function LoomStage() {
     };
 
     const heroInView = stage.getBoundingClientRect().top < innerHeight;
-    const big = Math.min(figure.clientWidth, 470) * dprCap(2) > 700;
-    loadImage(big ? IMG.full : IMG.small).then((im) => {
-      if (dead) return;
-      pic = im;
-      build(!reduce && heroInView);
-    });
+    // the picture is already being fetched by the <img> in the page's HTML; wait for whichever size the browser chose
+    const srcImg = srcRef.current!;
+    const ready = () => {
+      if (dead || pic) return;
+      // a srcset <img> reports its size in css pixels, not image pixels; a plain Image of the chosen file
+      // (already in the cache) gives the true pixel size that canvas drawImage works in
+      loadImage(srcImg.currentSrc || srcImg.src).then((im) => {
+        if (dead || pic) return;
+        pic = im;
+        build(!reduce && heroInView);
+      });
+    };
+    if (srcImg.complete && srcImg.naturalWidth) ready();
+    else srcImg.addEventListener("load", ready, { once: true });
     loadImage(IMG.glint).then((im) => {
       if (dead) return;
       glintPic = im;
@@ -322,6 +332,19 @@ export default function LoomStage() {
           <canvas className="glint" ref={glintRef} aria-hidden="true" />
           <canvas className="fx" ref={fxRef} aria-hidden="true" />
           <canvas className="shuttle" ref={shuttleRef} aria-hidden="true" />
+          {/* source picture for the canvas: in the HTML so it downloads at once, at the size the screen needs */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={srcRef}
+            className="loom-src"
+            src={IMG.small}
+            srcSet={`${IMG.small} 640w, ${IMG.full} 1120w`}
+            sizes="(max-width: 520px) calc(100vw - 40px), 470px"
+            alt=""
+            aria-hidden="true"
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
         </div>
       </div>

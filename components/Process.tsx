@@ -2,8 +2,7 @@
 // "How an order runs", woven as you scroll: the four steps are warp threads, and a gold weft passes
 // over and under them, carried by a shuttle. On phones the thread runs down the side instead.
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { addTask, kick } from "@/lib/ticker";
 import { prefersReduced } from "@/lib/weave";
 
 const STEPS: [string, string][] = [
@@ -37,7 +36,6 @@ export default function Process() {
   const fillRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
     const root = rootRef.current!;
     const steps = Array.from(root.querySelectorAll<HTMLElement>(".step"));
     if (prefersReduced()) {
@@ -46,64 +44,77 @@ export default function Process() {
       return;
     }
     root.classList.add("armed");
-    const mm = gsap.matchMedia();
+    // Scroll-scrubbed progress, eased towards the scroll position. (Hand-rolled rather than GSAP
+    // ScrollTrigger, which keeps a requestAnimationFrame loop running forever and so repaints the page
+    // every frame even when nothing moves.)
+    const wide = matchMedia("(min-width: 900px)");
+    let set: (p: number) => void = () => {};
+    let trigger: Element = root, startAt = 0.8, endAt = 0.3, tau = 230;
+    const st = { cur: 0, target: 0 };
 
-    mm.add("(min-width: 900px)", () => {
-      const svg = svgRef.current!;
-      const paths = Array.from(svg.querySelectorAll<SVGPathElement>(".weft"));
-      const guide = paths[0], shuttle = svg.querySelector<SVGGElement>(".p-shuttle")!;
-      const len = guide.getTotalLength();
-      const set = (p: number) => {
-        const off = String(1 - p);
-        for (const el of paths) el.style.strokeDashoffset = off;
-        const a = guide.getPointAtLength(len * p), b = guide.getPointAtLength(Math.min(len, len * p + 2));
-        const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-        shuttle.setAttribute("transform", `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
-        shuttle.style.opacity = p > 0.004 && p < 0.992 ? "1" : "0";
-        steps.forEach((s, i) => s.classList.toggle("on", a.x >= POSTS[i] - 14));
-      };
-      const o = { p: 0 };
-      set(0);
-      const tw = gsap.to(o, {
-        p: 1,
-        ease: "none",
-        onUpdate: () => set(o.p),
-        scrollTrigger: { trigger: svg, start: "top 80%", end: "bottom 30%", scrub: 0.7 },
-      });
-      return () => {
-        tw.scrollTrigger?.kill();
-        tw.kill();
-      };
-    });
+    function arm() {
+      if (wide.matches) {
+        const svg = svgRef.current!;
+        const paths = Array.from(svg.querySelectorAll<SVGPathElement>(".weft"));
+        const guide = paths[0], shuttle = svg.querySelector<SVGGElement>(".p-shuttle")!;
+        const len = guide.getTotalLength();
+        trigger = svg; startAt = 0.8; endAt = 0.3; tau = 230;
+        set = (p) => {
+          const off = String(1 - p);
+          for (const el of paths) el.style.strokeDashoffset = off;
+          const a = guide.getPointAtLength(len * p), b = guide.getPointAtLength(Math.min(len, len * p + 2));
+          const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+          shuttle.setAttribute("transform", `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+          shuttle.style.opacity = p > 0.004 && p < 0.992 ? "1" : "0";
+          steps.forEach((s, i) => s.classList.toggle("on", a.x >= POSTS[i] - 14));
+        };
+      } else {
+        const list = listRef.current!, fill = fillRef.current!;
+        trigger = list; startAt = 0.75; endAt = 0.6; tau = 200;
+        set = (p) => {
+          fill.style.transform = `scaleY(${p.toFixed(4)})`;
+          const reach = p * list.offsetHeight;
+          steps.forEach((s) => s.classList.toggle("on", reach >= s.offsetTop + 8));
+        };
+      }
+      st.cur = st.target = measure();
+      set(st.cur);
+    }
 
-    mm.add("(max-width: 899.98px)", () => {
-      const list = listRef.current!, fill = fillRef.current!;
-      const set = (p: number) => {
-        fill.style.transform = `scaleY(${p.toFixed(4)})`;
-        const reach = p * list.offsetHeight;
-        steps.forEach((s) => s.classList.toggle("on", reach >= s.offsetTop + 8));
-      };
-      const o = { p: 0 };
-      set(0);
-      const tw = gsap.to(o, {
-        p: 1,
-        ease: "none",
-        onUpdate: () => set(o.p),
-        scrollTrigger: { trigger: list, start: "top 75%", end: "bottom 60%", scrub: 0.6 },
-      });
-      return () => {
-        tw.scrollTrigger?.kill();
-        tw.kill();
-      };
-    });
+    function measure() {
+      const r = trigger.getBoundingClientRect(), vh = innerHeight;
+      const span = (startAt - endAt) * vh + r.height;
+      return Math.max(0, Math.min(1, (startAt * vh - r.top) / Math.max(1, span)));
+    }
 
-    const refresh = () => ScrollTrigger.refresh();
-    document.fonts?.ready.then(refresh);
-    addEventListener("load", refresh);
+    const task = (dt: number) => {
+      const d = st.target - st.cur;
+      if (Math.abs(d) < 0.0005) {
+        if (st.cur !== st.target) set((st.cur = st.target));
+        return false;
+      }
+      st.cur += d * (1 - Math.exp(-dt / tau));
+      set(st.cur);
+      return true;
+    };
+    const onScroll = () => {
+      const t = measure();
+      if (t !== st.target) {
+        st.target = t;
+        kick();
+      }
+    };
+    arm();
+    const removeTask = addTask(task);
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    wide.addEventListener("change", arm);
     return () => {
-      removeEventListener("load", refresh);
+      removeTask();
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+      wide.removeEventListener("change", arm);
       root.classList.remove("armed");
-      mm.revert();
     };
   }, []);
 
