@@ -21,7 +21,7 @@ type State = {
   dpr: number; cs: number; W: number; Hc: number; L: number; FH: number;
   fx: CanvasRenderingContext2D; gx: CanvasRenderingContext2D; sx: CanvasRenderingContext2D;
   fringe: Fringe; weaver: Reveal;
-  tie: number; tieT: number;
+  tie: number; tieT: number; grow: number;
   mask: HTMLCanvasElement | null; glintT: number; glintDirty: boolean;
   pointer: { x: number; y: number } | null;
   fxStill: boolean; shuttleShown: boolean;
@@ -68,7 +68,7 @@ export default function LoomStage() {
       const weaver = new Reveal(pic, cx, W, Hc, { passes: 16, pass: 260, wait: animate ? 500 : 0, overshoot: MARGIN - 6, done: !animate });
       s = {
         dpr, cs, W, Hc, L, FH, fx, gx, sx, fringe, weaver,
-        tie: animate ? 0 : 1, tieT: 0,
+        tie: animate ? 0 : 1, tieT: 0, grow: animate ? 0 : 1,
         mask: null, glintT: animate ? 0 : PERIOD - 900, glintDirty: false, pointer: null,
         fxStill: false, shuttleShown: true,
       };
@@ -102,10 +102,18 @@ export default function LoomStage() {
     /** the fringe is only redrawn while it moves or knots itself */
     function drawFringe() {
       if (!s) return;
-      const still = (s.tie === 0 || s.tie === 1) && s.fringe.rest();
+      const still = (s.tie === 0 || s.tie === 1) && s.grow >= 1 && s.fringe.rest();
       if (still && s.fxStill) return;
       s.fx.clearRect(0, 0, s.W + 2 * MARGIN, s.FH);
-      s.fringe.draw(s.fx, s.tie);
+      // the warp ends only appear once the last pick is beaten in, dropping down before they are knotted
+      if (s.grow > 0) {
+        s.fx.save();
+        s.fx.beginPath();
+        s.fx.rect(0, s.Hc - 2, s.W + 2 * MARGIN, (s.FH - s.Hc + 2) * s.grow);
+        s.fx.clip();
+        s.fringe.draw(s.fx, s.tie);
+        s.fx.restore();
+      }
       s.fxStill = still;
     }
 
@@ -191,6 +199,10 @@ export default function LoomStage() {
         w.step(dt);
         active = true;
         if (w.done) finished();
+      } else if (s.grow < 1) {
+        s.grow = Math.min(1, s.grow + dt / 420);
+        s.fxStill = false;
+        active = true;
       } else if (s.tie < 1) {
         s.tieT += dt / 900;
         s.tie = 1 - Math.pow(1 - Math.min(1, s.tieT), 3);
