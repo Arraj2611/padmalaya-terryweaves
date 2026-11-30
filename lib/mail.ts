@@ -68,20 +68,25 @@ export function teamMail(f: Enquiry, isOrder: boolean, who: string) {
     isOrder ? ["Quantity", f.quantity ? f.quantity + " pcs" : ""] : ["Order number", f.orderRef],
   ] as [string, string][]).filter(([, v]) => v);
   const rowHtml = rows.map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;font:13px/1.4 Arial,sans-serif;color:${C.muted};white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font:15px/1.4 Arial,sans-serif;color:${C.ink};vertical-align:top">${esc(v)}</td></tr>`).join("");
-  const reSubject = encodeURIComponent("Re: " + (isOrder ? "your enquiry" : "your order" + (f.orderRef ? " " + f.orderRef : "")) + " | Padmalaya Terryweaves");
   const btn = (href: string, text: string, solid: boolean) => `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:11px 18px;border:1px solid ${C.indigo};border-radius:2px;background:${solid ? C.indigo : "#ffffff"};color:${solid ? "#ffffff" : C.indigo};font:bold 14px/1 Arial,sans-serif;text-decoration:none">${text}</a>`;
   const tel = String(f.phone).replace(/[^+0-9]/g, "");
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+  const first = esc(f.name.split(" ")[0] || f.name);
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
 <body style="margin:0;padding:0;background:${C.cotton}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton}"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:4px;overflow:hidden">
   <tr><td style="background:${isOrder ? C.indigo : C.deep};padding:18px 28px"><div style="font:bold 12px/1 Arial,sans-serif;letter-spacing:2px;color:${C.zari}">${label}</div><div style="font:400 21px/1.3 Georgia,'Times New Roman',serif;color:#ffffff;padding-top:8px">${esc(who)}</div><div style="font:13px/1.4 Arial,sans-serif;color:#C5CBE8;padding-top:6px">${isOrder ? "Sent a new order enquiry through the website." : "Wrote in through the website asking for help with an order."}</div></td></tr>
   <tr><td style="background:${C.gold};height:3px;line-height:3px;font-size:3px">&nbsp;</td></tr>
   <tr><td style="padding:22px 28px 6px"><table role="presentation" cellpadding="0" cellspacing="0">${rowHtml}</table></td></tr>
   <tr><td style="padding:10px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton};border-left:3px solid ${C.gold}"><tr><td style="padding:14px 18px;font:15px/1.55 Arial,sans-serif;color:${C.ink}">${esc(f.message).replace(/\n/g, "<br>")}</td></tr></table></td></tr>
-  <tr><td style="padding:18px 28px 8px">${btn("mailto:" + encodeURIComponent(f.email) + "?subject=" + reSubject, "Reply to " + esc(f.name.split(" ")[0] || f.name), true)}${btn("tel:" + tel, "Call", false)}${btn("https://wa.me/" + waNumber(f.phone), "WhatsApp", false)}</td></tr>
-  <tr><td style="padding:10px 28px 22px;font:12px/1.5 Arial,sans-serif;color:${C.muted}">For your team only. Replying to this email, or tapping the first button, answers the sender directly.</td></tr>
+  <tr><td style="padding:20px 28px 4px;font:15px/1.5 Arial,sans-serif;color:${C.ink}"><b>Press Reply</b> to answer ${first}. Your reply goes straight to ${esc(f.email)}.</td></tr>
+  <tr><td style="padding:12px 28px 8px">${btn("https://wa.me/" + waNumber(f.phone), "WhatsApp " + first, true)}${btn("tel:" + tel, "Call " + first, false)}</td></tr>
+  <tr><td style="padding:10px 28px 22px;font:12px/1.5 Arial,sans-serif;color:${C.muted}">For your team only. ${first} has already been sent an automatic acknowledgement.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [label, who, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", f.message, "", `WhatsApp: https://wa.me/${waNumber(f.phone)}`].join("\n");
+  const text = [
+    label, who, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", f.message, "",
+    `Press Reply to answer ${f.name.split(" ")[0] || f.name}; your reply goes to ${f.email}.`,
+    `WhatsApp: https://wa.me/${waNumber(f.phone)}`,
+  ].join("\n");
   return { html, text };
 }
 
@@ -108,7 +113,7 @@ export function customerMail(f: Enquiry, isOrder: boolean) {
     : ["We look up your order using the details above.", "We reply with an update, usually within one working day.", "For anything urgent, call or message us on WhatsApp."];
   const stepsHtml = nextSteps.map((t, i) => `<tr><td width="30" valign="top" style="padding:6px 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="22" height="22" align="center" style="background:${C.indigo};border-radius:11px;font:12px/22px Arial,sans-serif;color:#ffffff">${i + 1}</td></tr></table></td><td style="padding:6px 0 6px 6px;font:15px/1.5 Arial,Helvetica,sans-serif;color:${C.ink}">${esc(t)}</td></tr>`).join("");
 
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${C.cotton}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.cotton}">${esc(pre)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton}"><tr><td align="center" style="padding:28px 12px">
