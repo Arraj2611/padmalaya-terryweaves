@@ -442,7 +442,17 @@ section{scroll-margin-top:84px}
               </select>
             </div>
             <div class="field js-order"><label for="f-qty">Quantity <span>(pieces)</span></label><input id="f-qty" name="quantity" inputmode="numeric" maxlength="40" placeholder="500"></div>
-            <div class="field full js-support" hidden><label for="f-ref">Order or invoice number</label><input id="f-ref" name="orderRef" maxlength="60"></div>
+            <div class="field js-support" hidden><label for="f-topic">What do you need help with?</label>
+              <select id="f-topic" name="topic">
+                <option>Order status</option>
+                <option>Change an order</option>
+                <option>Delivery or dispatch</option>
+                <option>Invoice or payment</option>
+                <option>Quality complaint</option>
+                <option>Something else</option>
+              </select>
+            </div>
+            <div class="field js-support" hidden><label for="f-ref">Order number <span>(optional)</span></label><input id="f-ref" name="orderRef" maxlength="60"></div>
             <div class="field full"><label for="f-msg">Details</label><textarea id="f-msg" name="message" required maxlength="3000" placeholder="Size, GSM, colours, packing, delivery city"></textarea></div>
           </div>
           <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
