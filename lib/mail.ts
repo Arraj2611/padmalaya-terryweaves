@@ -1,82 +1,98 @@
-// Vercel serverless function: POST /api/enquiry
-// Sends the website enquiry to the right Zoho inbox via Resend, and a copy to the customer.
-// Env vars (Vercel → Project → Settings → Environment Variables):
-//   RESEND_API_KEY   required
-//   MAIL_FROM        optional, default "Padmalaya Terryweaves <website@padmalayaterryweaves.com>"
-//   ENQUIRIES_TO     optional, default enquiries@padmalayaterryweaves.com
-//   HELPDESK_TO      optional, default helpdesk@padmalayaterryweaves.com
+// Email templates for the enquiry form: one for the team inbox, one acknowledgement for the sender.
+// Table-based HTML with inline styles so it renders in Gmail, Outlook and phones.
+import { PRODUCTS, TOPICS } from "./site";
 
-const FROM = process.env.MAIL_FROM || "Padmalaya Terryweaves <website@padmalayaterryweaves.com>";
-const ROUTES = {
+export const FROM = process.env.MAIL_FROM || "Padmalaya Terryweaves <website@padmalayaterryweaves.com>";
+export const ROUTES = {
   order: process.env.ENQUIRIES_TO || "enquiries@padmalayaterryweaves.com",
   support: process.env.HELPDESK_TO || "helpdesk@padmalayaterryweaves.com",
 };
-const PRODUCTS = ["Jacquard chaddars", "Terry towels", "Patta chaddars", "More than one"];
-const TOPICS = ["Order status", "Change an order", "Delivery or dispatch", "Invoice or payment", "Quality complaint", "Something else"];
 
-const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max);
-const oneLine = (v, max) => clean(v, max).replace(/\s+/g, " ");
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^[+0-9 ()-]{8,20}$/;
+export type Enquiry = {
+  type: "order" | "support";
+  name: string;
+  company: string;
+  phone: string;
+  email: string;
+  product: string;
+  quantity: string;
+  orderRef: string;
+  topic: string;
+  message: string;
+};
 
-async function send(payload) {
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
-  return r.json();
+const clean = (v: unknown, max: number) =>
+  String(v ?? "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max);
+const oneLine = (v: unknown, max: number) => clean(v, max).replace(/\s+/g, " ");
+const esc = (s: string) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const PHONE_RE = /^[+0-9 ()-]{8,20}$/;
+
+export function parseEnquiry(b: Record<string, unknown>): Enquiry {
+  return {
+    type: b.type === "support" ? "support" : "order",
+    name: oneLine(b.name, 100),
+    company: oneLine(b.company, 120),
+    phone: oneLine(b.phone, 20),
+    email: oneLine(b.email, 160).toLowerCase(),
+    product: (PRODUCTS as readonly string[]).includes(String(b.product)) ? String(b.product) : "",
+    quantity: oneLine(b.quantity, 40),
+    orderRef: oneLine(b.orderRef, 60),
+    topic: (TOPICS as readonly string[]).includes(String(b.topic)) ? String(b.topic) : "",
+    message: clean(b.message, 3000),
+  };
 }
 
-function table(rows) {
-  return `<table cellpadding="6" style="border-collapse:collapse;font:14px/1.5 Arial,sans-serif;color:#1D2140">${rows
-    .filter(([, v]) => v)
-    .map(([k, v]) => `<tr><td style="color:#596080;vertical-align:top;white-space:nowrap">${esc(k)}</td><td>${esc(v).replace(/\n/g, "<br>")}</td></tr>`)
-    .join("")}</table>`;
-}
-
-const SITE = "https://www.padmalayaterryweaves.com";
+const SITE_URL = "https://www.padmalayaterryweaves.com";
 const PHONE = "+91 93705 88999";
 const C = { indigo: "#26357A", deep: "#182253", gold: "#B8862B", zari: "#DDB866", cotton: "#F4F5F9", ink: "#1D2654", muted: "#5D648C", line: "#DCDFEA" };
 
-const waNumber = (p) => { const d = String(p).replace(/\D/g, ""); return d.length === 10 ? "91" + d : d.length === 11 && d[0] === "0" ? "91" + d.slice(1) : d; };
+export const waNumber = (p: string) => {
+  const d = String(p).replace(/\D/g, "");
+  return d.length === 10 ? "91" + d : d.length === 11 && d[0] === "0" ? "91" + d.slice(1) : d;
+};
+
+export function teamSubject(f: Enquiry, who: string) {
+  return f.type === "order"
+    ? `[Quote] ${f.product || "Enquiry"}${f.quantity ? ` · ${f.quantity} pcs` : ""} — ${who}`
+    : `[Order support]${f.topic ? ` ${f.topic}` : ""}${f.orderRef ? ` · ${f.orderRef}` : ""} — ${who}`;
+}
 
 // The email your team receives: scannable summary plus one-tap Reply / Call / WhatsApp.
-function teamMail(f, isOrder, who) {
+export function teamMail(f: Enquiry, isOrder: boolean, who: string) {
   const label = isOrder ? "NEW ORDER / QUOTE" : "EXISTING ORDER";
-  const rows = [
+  const rows = ([
     ["Name", f.name], ["Company", f.company], ["Phone", f.phone], ["Email", f.email],
     isOrder ? ["Product", f.product] : ["Help with", f.topic],
     isOrder ? ["Quantity", f.quantity ? f.quantity + " pcs" : ""] : ["Order number", f.orderRef],
-  ].filter(([, v]) => v);
+  ] as [string, string][]).filter(([, v]) => v);
   const rowHtml = rows.map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;font:13px/1.4 Arial,sans-serif;color:${C.muted};white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font:15px/1.4 Arial,sans-serif;color:${C.ink};vertical-align:top">${esc(v)}</td></tr>`).join("");
   const reSubject = encodeURIComponent("Re: " + (isOrder ? "your enquiry" : "your order" + (f.orderRef ? " " + f.orderRef : "")) + " | Padmalaya Terryweaves");
-  const btn = (href, text, solid) => `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:11px 18px;border:1px solid ${C.indigo};border-radius:2px;background:${solid ? C.indigo : "#ffffff"};color:${solid ? "#ffffff" : C.indigo};font:bold 14px/1 Arial,sans-serif;text-decoration:none">${text}</a>`;
+  const btn = (href: string, text: string, solid: boolean) => `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:11px 18px;border:1px solid ${C.indigo};border-radius:2px;background:${solid ? C.indigo : "#ffffff"};color:${solid ? "#ffffff" : C.indigo};font:bold 14px/1 Arial,sans-serif;text-decoration:none">${text}</a>`;
   const tel = String(f.phone).replace(/[^+0-9]/g, "");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:${C.cotton}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton}"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:4px;overflow:hidden">
-  <tr><td style="background:${isOrder ? C.indigo : C.deep};padding:18px 28px"><div style="font:bold 12px/1 Arial,sans-serif;letter-spacing:2px;color:${C.zari}">${label}</div><div style="font:400 21px/1.3 Georgia,'Times New Roman',serif;color:#ffffff;padding-top:8px">${esc(who)}</div></td></tr>
+  <tr><td style="background:${isOrder ? C.indigo : C.deep};padding:18px 28px"><div style="font:bold 12px/1 Arial,sans-serif;letter-spacing:2px;color:${C.zari}">${label}</div><div style="font:400 21px/1.3 Georgia,'Times New Roman',serif;color:#ffffff;padding-top:8px">${esc(who)}</div><div style="font:13px/1.4 Arial,sans-serif;color:#C5CBE8;padding-top:6px">${isOrder ? "Sent a new order enquiry through the website." : "Wrote in through the website asking for help with an order."}</div></td></tr>
   <tr><td style="background:${C.gold};height:3px;line-height:3px;font-size:3px">&nbsp;</td></tr>
   <tr><td style="padding:22px 28px 6px"><table role="presentation" cellpadding="0" cellspacing="0">${rowHtml}</table></td></tr>
   <tr><td style="padding:10px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton};border-left:3px solid ${C.gold}"><tr><td style="padding:14px 18px;font:15px/1.55 Arial,sans-serif;color:${C.ink}">${esc(f.message).replace(/\n/g, "<br>")}</td></tr></table></td></tr>
-  <tr><td style="padding:18px 28px 8px">${btn("mailto:" + encodeURIComponent(f.email) + "?subject=" + reSubject, "Reply to customer", true)}${btn("tel:" + tel, "Call", false)}${btn("https://wa.me/" + waNumber(f.phone), "WhatsApp", false)}</td></tr>
-  <tr><td style="padding:10px 28px 22px;font:12px/1.5 Arial,sans-serif;color:${C.muted}">Sent from the website form. Replying to this email also reaches the customer directly.</td></tr>
+  <tr><td style="padding:18px 28px 8px">${btn("mailto:" + encodeURIComponent(f.email) + "?subject=" + reSubject, "Reply to " + esc(f.name.split(" ")[0] || f.name), true)}${btn("tel:" + tel, "Call", false)}${btn("https://wa.me/" + waNumber(f.phone), "WhatsApp", false)}</td></tr>
+  <tr><td style="padding:10px 28px 22px;font:12px/1.5 Arial,sans-serif;color:${C.muted}">For your team only. Replying to this email, or tapping the first button, answers the sender directly.</td></tr>
 </table></td></tr></table></body></html>`;
   const text = [label, who, "", ...rows.map(([k, v]) => `${k}: ${v}`), "", f.message, "", `WhatsApp: https://wa.me/${waNumber(f.phone)}`].join("\n");
   return { html, text };
 }
 
-// The acknowledgement the customer receives: branded, table-based HTML with inline styles so it renders in Gmail, Outlook and phones.
-function customerMail(f, isOrder) {
+// The acknowledgement the customer receives.
+export function customerMail(f: Enquiry, isOrder: boolean) {
   const first = esc(f.name.split(" ")[0] || f.name);
   const kind = isOrder ? "enquiry" : "message";
   const subject = isOrder ? "We've received your enquiry | Padmalaya Terryweaves" : "We've received your message | Padmalaya Terryweaves";
   const pre = isOrder ? "Our team will reply with price and lead time within one working day." : "Our team will look into your order and reply within one working day.";
 
-  const rows = [
+  const rows = ([
     ["Enquiry", isOrder ? "New order / quote" : "Existing order"],
     ["Product", isOrder ? f.product : ""],
     ["Quantity", isOrder && f.quantity ? f.quantity + " pcs" : ""],
@@ -84,7 +100,7 @@ function customerMail(f, isOrder) {
     ["Order number", isOrder ? "" : f.orderRef],
     ["Phone", f.phone],
     ["Email", f.email],
-  ].filter(([, v]) => v);
+  ] as [string, string][]).filter(([, v]) => v);
   const rowHtml = rows.map(([k, v]) => `<tr><td style="padding:7px 16px 7px 0;font:13px/1.4 Arial,Helvetica,sans-serif;color:${C.muted};white-space:nowrap;vertical-align:top">${esc(k)}</td><td style="padding:7px 0;font:15px/1.4 Arial,Helvetica,sans-serif;color:${C.ink};vertical-align:top">${esc(v)}</td></tr>`).join("");
 
   const nextSteps = isOrder
@@ -99,7 +115,7 @@ function customerMail(f, isOrder) {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:4px;overflow:hidden">
   <tr><td style="background:${C.indigo};padding:28px 32px 24px" align="left">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td valign="middle" style="padding-right:14px"><img src="${SITE}/email/logo.png" width="54" height="43" alt="" style="display:block;border:0"></td>
+      <td valign="middle" style="padding-right:14px"><img src="${SITE_URL}/email/logo.png" width="54" height="43" alt="" style="display:block;border:0"></td>
       <td valign="middle"><div style="font:22px/1 Georgia,'Times New Roman',serif;letter-spacing:4px;color:#ffffff">PADMALAYA</div><div style="font:10px/1 Arial,sans-serif;letter-spacing:7px;color:${C.zari};padding-top:8px">TERRYWEAVES</div></td>
     </tr></table>
   </td></tr>
@@ -129,7 +145,7 @@ function customerMail(f, isOrder) {
     </td></tr></table>
   </td></tr>
   <tr><td style="background:${C.deep};padding:22px 32px" align="left">
-    <div style="font:13px/1.6 Arial,Helvetica,sans-serif;color:#C5CBE8">Padmalaya Terryweaves<br>149/150, MIDC, Akkalkot Road, Solapur, Maharashtra 413006<br><a href="${SITE}" style="color:${C.zari};text-decoration:none">padmalayaterryweaves.com</a></div>
+    <div style="font:13px/1.6 Arial,Helvetica,sans-serif;color:#C5CBE8">Padmalaya Terryweaves<br>149/150, MIDC, Akkalkot Road, Solapur, Maharashtra 413006<br><a href="${SITE_URL}" style="color:${C.zari};text-decoration:none">padmalayaterryweaves.com</a></div>
     <div style="font:12px/1.6 Arial,Helvetica,sans-serif;color:#959CC4;padding-top:14px;border-top:1px solid #2C3A78;margin-top:14px">This is an automated message. Please do not reply to this email. To add to your ${kind}, write to ${ROUTES.order}.</div>
   </td></tr>
 </table>
@@ -151,72 +167,10 @@ function customerMail(f, isOrder) {
     "",
     "Padmalaya Terryweaves",
     "149/150, MIDC, Akkalkot Road, Solapur, Maharashtra 413006",
-    SITE,
+    SITE_URL,
     "",
     `This is an automated message. Please do not reply to this email. To add to your ${kind}, write to ${ROUTES.order}.`,
   ].join("\n");
 
   return { subject, html, text };
 }
-
-module.exports = async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed." });
-  }
-  if (!process.env.RESEND_API_KEY) {
-    console.error("RESEND_API_KEY is not set");
-    return res.status(500).json({ error: "The enquiry form isn't configured yet." });
-  }
-
-  let b = req.body;
-  if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
-  b = b || {};
-
-  // Spam traps: hidden field filled, or submitted faster than a person could type.
-  if (b.website || (b.startedAt && Date.now() - Number(b.startedAt) < 3000)) {
-    return res.status(200).json({ ok: true });
-  }
-
-  const f = {
-    type: b.type === "support" ? "support" : "order",
-    name: oneLine(b.name, 100),
-    company: oneLine(b.company, 120),
-    phone: oneLine(b.phone, 20),
-    email: oneLine(b.email, 160).toLowerCase(),
-    product: PRODUCTS.includes(b.product) ? b.product : "",
-    quantity: oneLine(b.quantity, 40),
-    orderRef: oneLine(b.orderRef, 60),
-    topic: TOPICS.includes(b.topic) ? b.topic : "",
-    message: clean(b.message, 3000),
-  };
-
-  if (!f.name || !f.message) return res.status(400).json({ error: "Please add your name and the details." });
-  if (!EMAIL_RE.test(f.email)) return res.status(400).json({ error: "That email address doesn't look right." });
-  if (!PHONE_RE.test(f.phone)) return res.status(400).json({ error: "That phone number doesn't look right." });
-
-  const isOrder = f.type === "order";
-  const to = ROUTES[f.type];
-  const who = f.company ? `${f.name} (${f.company})` : f.name;
-  const subject = isOrder
-    ? `[Quote] ${f.product || "Enquiry"}${f.quantity ? ` · ${f.quantity} pcs` : ""} — ${who}`
-    : `[Order support]${f.topic ? ` ${f.topic}` : ""}${f.orderRef ? ` · ${f.orderRef}` : ""} — ${who}`;
-
-  try {
-    const m = teamMail(f, isOrder, who);
-    await send({ from: FROM, to: [to], reply_to: f.email, subject, html: m.html, text: m.text });
-  } catch (err) {
-    console.error("Team email failed", err);
-    return res.status(502).json({ error: "We couldn't send your enquiry just now." });
-  }
-
-  // Acknowledgement to the customer. Failure here shouldn't fail the enquiry.
-  try {
-    const mail = customerMail(f, isOrder);
-    await send({ from: FROM, to: [f.email], reply_to: to, subject: mail.subject, html: mail.html, text: mail.text });
-  } catch (err) {
-    console.error("Customer copy failed", err);
-  }
-
-  return res.status(200).json({ ok: true });
-};

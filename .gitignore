@@ -1,6 +1,10 @@
 node_modules
+.next
+out
 .vercel
 .env*
-
-.vercel
-.env*
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.DS_Store
+Claude outputs/
