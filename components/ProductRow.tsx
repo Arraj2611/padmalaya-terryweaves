@@ -20,23 +20,52 @@ export type Product = {
   label: string;
 };
 
-const WAYS = { jacquard: JACQUARD_WAYS, terry: TERRY_WAYS, patta: PATTA_WAYS };
+type Way = { id: string; name: string; swatch: [string, string] };
+type Style = { id: string; name: string; file: string; ways: Way[] };
+// each product comes in one or more styles, each with its own colourways (one rendered picture per colourway)
+const STYLES: Record<ProductKind, Style[]> = {
+  jacquard: [{ id: "jacquard", name: "Jacquard", file: "jacquard", ways: JACQUARD_WAYS }],
+  terry: [
+    { id: "solid", name: "Solid", file: "terry", ways: TERRY_WAYS },
+    {
+      id: "jacquard", name: "Jacquard", file: "terry-jq", ways: [
+        { id: "red", name: "Red and pink", swatch: ["#C8262F", "#F7C9CD"] },
+        { id: "navy", name: "Navy and white", swatch: ["#2B3A7A", "#E9ECF4"] },
+        { id: "teal", name: "Teal and white", swatch: ["#1F5F63", "#E3F0EE"] },
+        { id: "beige", name: "Beige and brown", swatch: ["#E6D6B8", "#8A5A2B"] },
+      ],
+    },
+  ],
+  patta: [
+    { id: "stripes", name: "All-over stripes", file: "patta", ways: PATTA_WAYS },
+    {
+      id: "border", name: "Solid with border", file: "patta-band", ways: [
+        { id: "maroon", name: "Maroon", swatch: ["#8A1A2E", "#F08A1C"] },
+        { id: "rust", name: "Rust", swatch: ["#A8431F", "#2F4D8A"] },
+        { id: "navy", name: "Navy", swatch: ["#1C2A6E", "#E0242B"] },
+        { id: "green", name: "Green", swatch: ["#1D5A3A", "#F08A1C"] },
+      ],
+    },
+  ],
+};
 // picture size (px) of each product's renders: every colourway of a product shares one silhouette
 const SIZE = { jacquard: [1000, 989], terry: [1000, 894], patta: [1000, 1016] } as const;
-const src = (kind: ProductKind, i: number) => `/products/${kind}-${WAYS[kind][i].id}.webp`;
+const src = (kind: ProductKind, s: number, i: number) => `/products/${STYLES[kind][s].file}-${STYLES[kind][s].ways[i].id}.webp`;
 
 const M = 40; // margin for the shuttle to fly out either side
 const STRIP = 26; // the shuttle flies in its own thin canvas, moved down row by row
 
 export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) {
-  const ways = WAYS[p.kind];
+  const styles = STYLES[p.kind];
+  const [style, setStyle] = useState(0);
   const [way, setWay] = useState(0);
+  const ways = styles[style].ways;
   const stageRef = useRef<HTMLDivElement>(null);
   const swingRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const clothRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
-  const engine = useRef<{ reweave: (i: number) => void } | null>(null);
+  const engine = useRef<{ reweave: (url: string) => void } | null>(null);
   const dots = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
@@ -44,12 +73,12 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
     const cv = clothRef.current!, fxCv = fxRef.current!;
     const reduce = prefersReduced();
     const [iw, ih] = SIZE[p.kind];
-    const pics = new Map<number, Promise<HTMLImageElement>>();
-    const get = (i: number) => {
-      if (!pics.has(i)) pics.set(i, loadImage(src(p.kind, i)));
-      return pics.get(i)!;
+    const pics = new Map<string, Promise<HTMLImageElement>>();
+    const get = (url: string) => {
+      if (!pics.has(url)) pics.set(url, loadImage(url));
+      return pics.get(url)!;
     };
-    let cur = 0, pic: HTMLImageElement | null = null, dead = false;
+    let cur = src(p.kind, 0, 0), pic: HTMLImageElement | null = null, dead = false;
     let st: { W: number; H: number; x: CanvasRenderingContext2D; fx: CanvasRenderingContext2D; weaver: Reveal; scale: number } | null = null;
     let started = reduce;
     const sw = { th: 0, om: 0 };
@@ -140,11 +169,11 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
 
     size();
     engine.current = {
-      reweave(i: number) {
-        cur = i;
+      reweave(url: string) {
+        cur = url;
         started = true;
-        get(i).then((im) => {
-          if (dead || cur !== i) return;
+        get(url).then((im) => {
+          if (dead || cur !== url) return;
           weave(im, !reduce, true);
           if (!reduce) sw.om += 0.3;
           kick();
@@ -155,7 +184,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
     // fetch the first picture a little before the row arrives, and weave it once it is on screen
     const unnear = watchVisible(stageEl, (v) => {
       if (v)
-        get(0).then((im) => {
+        get(cur).then((im) => {
           if (!dead && !pic) weave(im, !reduce, false);
         });
     }, "600px", 0);
@@ -164,7 +193,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
         started = true;
         kick();
         // the other colourways are likely next: warm them up quietly
-        setTimeout(() => ways.forEach((_, i) => i && get(i)), 2500);
+        setTimeout(() => STYLES[p.kind].forEach((st, s) => st.ways.forEach((_, i) => get(src(p.kind, s, i)))), 2500);
       }
     }, "0px", 0.35);
     const unwidth = watchWidth(stageEl, () => {
@@ -196,8 +225,8 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       first.current = false;
       return;
     }
-    engine.current?.reweave(way);
-  }, [way]);
+    engine.current?.reweave(src(p.kind, style, way));
+  }, [style, way, p.kind]);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -225,7 +254,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
               <HookIcon />
               <div className="rod" />
             </div>
-            <canvas className="swatch" ref={clothRef} role="img" aria-label={`${p.label}, in ${ways[way].name.toLowerCase()}`} />
+            <canvas className="swatch" ref={clothRef} role="img" aria-label={`${p.label}${styles.length > 1 ? `, ${styles[style].name.toLowerCase()}` : ""}, in ${ways[way].name.toLowerCase()}`} />
             <canvas className="swatch-fx" ref={fxRef} aria-hidden="true" />
           </div>
         </div>
@@ -242,6 +271,26 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
             </div>
           ))}
         </dl>
+        {styles.length > 1 && (
+          <div className="styles" role="radiogroup" aria-label={`${p.name} style`}>
+            {styles.map((st, i) => (
+              <button
+                key={st.id}
+                type="button"
+                role="radio"
+                aria-checked={i === style}
+                className="style-chip"
+                onClick={() => {
+                  if (i === style) return;
+                  setStyle(i);
+                  setWay(0);
+                }}
+              >
+                {st.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="ways">
           <p className="ways-label" id={`ways-${p.kind}`}>
             Colourway <b>{ways[way].name}</b>

@@ -258,6 +258,16 @@ section { scroll-margin-top: 80px; }
 }
 .specs dt { font-size: 14px; color: var(--muted); }
 .specs dd { font-size: 16px; font-weight: 500; margin-top: 2px; }
+.styles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.style-chip {
+  font: 500 14px/1 var(--f-body, inherit); padding: 9px 14px; cursor: pointer;
+  color: var(--indigo); background: transparent; border: 1px solid var(--line);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.style-chip:hover { border-color: var(--gold); }
+.style-chip[aria-checked="true"] { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+.style-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.styles + .ways { margin-top: 14px; }
 .ways { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .ways-label { font-size: 15px; color: var(--muted); }
 .ways-label b { color: var(--ink); font-weight: 500; }
