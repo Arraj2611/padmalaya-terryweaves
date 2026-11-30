@@ -1,13 +1,12 @@
 "use client";
-// One product: a sample cloth hanging from a hook, woven live when it scrolls into view,
-// re-woven in another colourway on request, swinging when brushed, and inspectable through the pick glass.
+// One product: the real piece folded over a hook (rendered thread by thread offline, one picture per
+// colourway), woven onto the canvas when it scrolls into view, re-woven over itself in another colourway on
+// request, swinging when brushed, and inspectable through the pick glass.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { attachLoupe, inspect } from "@/lib/loupe";
+import { Reveal, loadImage } from "@/lib/reveal";
 import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
-import {
-  JACQUARD_WAYS, PATTA_WAYS, TERRY_WAYS, Weaver, cellSize, dprCap, drawLooseEnds, drawShuttle, jacquardCloth,
-  pattaCloth, prefersReduced, setup, terryCloth, type Cloth,
-} from "@/lib/weave";
+import { JACQUARD_WAYS, PATTA_WAYS, TERRY_WAYS, dprCap, drawShuttle, prefersReduced, setup } from "@/lib/weave";
 import { HookIcon } from "./icons";
 
 export type ProductKind = "jacquard" | "terry" | "patta";
@@ -22,13 +21,9 @@ export type Product = {
 };
 
 const WAYS = { jacquard: JACQUARD_WAYS, terry: TERRY_WAYS, patta: PATTA_WAYS };
-const ROWS = { jacquard: 40, terry: 45, patta: 40 };
-
-function clothFor(kind: ProductKind, i: number): Cloth {
-  if (kind === "jacquard") return jacquardCloth(JACQUARD_WAYS[i].pal);
-  if (kind === "terry") return terryCloth(TERRY_WAYS[i].pal);
-  return pattaCloth(PATTA_WAYS[i].pal);
-}
+// picture size (px) of each product's renders: every colourway of a product shares one silhouette
+const SIZE = { jacquard: [1000, 989], terry: [1000, 894], patta: [1000, 1016] } as const;
+const src = (kind: ProductKind, i: number) => `/products/${kind}-${WAYS[kind][i].id}.webp`;
 
 const M = 40; // margin for the shuttle to fly out either side
 const STRIP = 26; // the shuttle flies in its own thin canvas, moved down row by row
@@ -48,8 +43,14 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
     const stageEl = stageRef.current!, swing = swingRef.current!, wrap = wrapRef.current!;
     const cv = clothRef.current!, fxCv = fxRef.current!;
     const reduce = prefersReduced();
-    let cl = clothFor(p.kind, 0);
-    let st: { cs: number; W: number; Hc: number; F: number; fx: CanvasRenderingContext2D; weaver: Weaver; scale: number } | null = null;
+    const [iw, ih] = SIZE[p.kind];
+    const pics = new Map<number, Promise<HTMLImageElement>>();
+    const get = (i: number) => {
+      if (!pics.has(i)) pics.set(i, loadImage(src(p.kind, i)));
+      return pics.get(i)!;
+    };
+    let cur = 0, pic: HTMLImageElement | null = null, dead = false;
+    let st: { W: number; H: number; x: CanvasRenderingContext2D; fx: CanvasRenderingContext2D; weaver: Reveal; scale: number } | null = null;
     let started = reduce;
     const sw = { th: 0, om: 0 };
 
@@ -63,33 +64,38 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       }
     }
 
-    function layout(c: Cloth, animate: boolean, fast: boolean) {
+    /** sizes the canvases; only clears the cloth when the size actually changes */
+    function size() {
       const dpr = dprCap(2);
-      const avail = Math.min(stageEl.clientWidth - 24, 420);
-      const cs = cellSize(avail, c.cols, dpr), P = Math.round(cs * dpr);
-      const W = c.cols * cs, Hc = c.rows * cs, F = p.kind === "terry" ? 0 : Math.round(Math.max(30, cs * 5.2));
+      const W = Math.floor(Math.min(stageEl.clientWidth - 24, 420)), H = Math.round((W * ih) / iw);
+      if (st && st.W === W && st.H === H) return false;
       wrap.style.width = W + "px";
-      wrap.style.height = Hc + F + "px";
-      const cx = setup(cv, W, Hc + F, dpr);
+      wrap.style.height = H + "px";
+      const x = setup(cv, W, H, dpr);
       const fx = setup(fxCv, W + 2 * M, STRIP, dpr);
       fxCv.style.left = -M + "px";
-      const weaver = new Weaver(c, cx, cs, P, {
-        band: fast ? 5 : 4, pass: fast ? 190 : 250, wait: fast ? 0 : 150, overshoot: 30,
-        startRow: animate ? 0 : c.rows,
-      });
-      if (F) drawLooseEnds(cx, c, cs, Hc, F);
-      st = { cs, W, Hc, F, fx, weaver, scale: Math.max(0.66, Math.min(1, (W / 470) * 1.05)) };
+      st = { W, H, x, fx, weaver: st?.weaver as Reveal, scale: Math.max(0.66, Math.min(1, (W / 470) * 1.05)) };
+      return true;
+    }
+
+    function weave(im: HTMLImageElement, animate: boolean, fast: boolean) {
+      size();
+      if (!st) return;
+      pic = im;
       inspect.delete(cv);
-      if (weaver.done) inspect.set(cv, { cl: c, cs });
+      st.weaver = new Reveal(im, st.x, st.W, st.H, {
+        passes: fast ? 9 : 12, pass: fast ? 170 : 230, wait: fast ? 0 : 150, overshoot: 30, done: !animate,
+      });
+      if (st.weaver.done) inspect.set(cv, { img: im, w: st.W, h: st.H });
       drawFx();
       kick();
     }
 
     const task = (dt: number) => {
       let active = false;
-      if (st && started && !st.weaver.done) {
+      if (st?.weaver && started && !st.weaver.done) {
         st.weaver.step(dt);
-        if (st.weaver.done) inspect.set(cv, { cl, cs: st.cs });
+        if (st.weaver.done && pic) inspect.set(cv, { img: pic, w: st.W, h: st.H });
         drawFx();
         active = true;
       }
@@ -132,30 +138,46 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       kick();
     };
 
-    layout(cl, !reduce, false);
+    size();
     engine.current = {
       reweave(i: number) {
-        cl = clothFor(p.kind, i);
+        cur = i;
         started = true;
-        layout(cl, !reduce, true);
-        if (!reduce) sw.om += 0.3;
-        kick();
+        get(i).then((im) => {
+          if (dead || cur !== i) return;
+          weave(im, !reduce, true);
+          if (!reduce) sw.om += 0.3;
+          kick();
+        });
       },
     };
     const removeTask = addTask(task);
+    // fetch the first picture a little before the row arrives, and weave it once it is on screen
+    const unnear = watchVisible(stageEl, (v) => {
+      if (v)
+        get(0).then((im) => {
+          if (!dead && !pic) weave(im, !reduce, false);
+        });
+    }, "600px", 0);
     const unwatch = watchVisible(stageEl, (v) => {
       if (v && !started) {
         started = true;
         kick();
+        // the other colourways are likely next: warm them up quietly
+        setTimeout(() => ways.forEach((_, i) => i && get(i)), 2500);
       }
     }, "0px", 0.35);
-    const unwidth = watchWidth(stageEl, () => layout(cl, false, false));
+    const unwidth = watchWidth(stageEl, () => {
+      if (size() && pic) weave(pic, false, false);
+    });
     const unloupe = attachLoupe(cv);
     stageEl.addEventListener("pointermove", move);
     stageEl.addEventListener("pointerleave", leave);
     stageEl.addEventListener("pointerdown", down);
     return () => {
+      dead = true;
       removeTask();
+      unnear();
       unwatch();
       unwidth();
       unloupe();
@@ -164,6 +186,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
       stageEl.removeEventListener("pointerleave", leave);
       stageEl.removeEventListener("pointerdown", down);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.kind]);
 
   // re-weave when a colourway is picked (not on first render)
@@ -189,7 +212,6 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
     window.dispatchEvent(new CustomEvent("pt:quote", { detail: { product: p.quote } }));
   };
 
-  const fringe = p.kind !== "terry";
   return (
     <li className={`prod${flip ? " flip" : ""}`}>
       <div className="prod-stage" ref={stageRef}>
@@ -197,7 +219,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
           <div
             className="swatch-wrap"
             ref={wrapRef}
-            style={{ aspectRatio: `48 / ${ROWS[p.kind] + (fringe ? 6 : 0)}` } as CSSProperties}
+            style={{ aspectRatio: `${SIZE[p.kind][0]} / ${SIZE[p.kind][1]}` } as CSSProperties}
           >
             <div className="hanger" aria-hidden="true">
               <HookIcon />

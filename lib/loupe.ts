@@ -2,8 +2,10 @@
 // hovering (or tapping) it shows that spot of the weave enlarged in a gold-rimmed lens.
 import { type Cloth, dprCap, drawCells, setup } from "./weave";
 
-type Info = { cl: Cloth; cs: number };
+// a canvas is either drawn cell by cell from a Cloth model, or shows a pre-rendered picture (w x h css px)
+type Info = { cl: Cloth; cs: number } | { img: HTMLImageElement; w: number; h: number };
 const reg = new Map<HTMLCanvasElement, Info>();
+const ZOOM = 3.2;
 const SIZE = 156;
 let box: HTMLDivElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
@@ -42,6 +44,18 @@ function show(e: PointerEvent, cv: HTMLCanvasElement, touch: boolean) {
   const sx = cv.offsetWidth ? r.width / cv.offsetWidth : 1;
   const sy = cv.offsetHeight ? r.height / cv.offsetHeight : 1;
   const px = (e.clientX - r.left) / sx, py = (e.clientY - r.top) / sy;
+  if ("img" in st) {
+    if (px < 0 || py < 0 || px > st.w || py > st.h) {
+      hideLoupe();
+      return;
+    }
+    const k = st.img.naturalWidth / st.w, sw = (SIZE / ZOOM) * k;
+    ctx.fillStyle = "#F4F5F9";
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.drawImage(st.img, px * k - sw / 2, py * k - sw / 2, sw, sw, 0, 0, SIZE, SIZE);
+    place(e, touch);
+    return;
+  }
   if (px < 0 || py < 0 || px > st.cl.cols * st.cs || py > st.cl.rows * st.cs) {
     hideLoupe();
     return;
@@ -56,6 +70,11 @@ function show(e: PointerEvent, cv: HTMLCanvasElement, touch: boolean) {
     Math.floor(ccol - half / m) - 1, Math.ceil(ccol + half / m) + 1,
     ox, oy,
   );
+  place(e, touch);
+}
+
+function place(e: PointerEvent, touch: boolean) {
+  if (!box) return;
   const lx = Math.min(innerWidth - SIZE - 28, Math.max(8, e.clientX - 88));
   const ly = Math.min(innerHeight - SIZE - 28, Math.max(8, e.clientY - 88 - (touch ? 132 : 0)));
   box.style.transform = `translate3d(${lx}px, ${ly}px, 0)`;

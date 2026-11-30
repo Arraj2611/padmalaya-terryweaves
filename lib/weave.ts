@@ -335,7 +335,7 @@ export const TERRY_WAYS: Colourway<TerryPalette>[] = [
   { id: "white", name: "Hotel white", swatch: ["#F3F5FA", "#2B3B88"], pal: { piles: ["#F3F5FA", "#EAEDF5", "#EEF1F7", "#E5E8F1"], ground: "#AEB5CB", warp: "#E9ECF4", band: "#2B3B88", gold: INK.gold } },
   { id: "sand", name: "Sand", swatch: ["#E9DCC3", "#8A5A2B"], pal: { piles: ["#EFE4CF", "#E8DBC2", "#F3EADA", "#E2D3B6"], ground: "#B5A486", warp: "#F2EADB", band: "#8A5A2B", gold: INK.gold } },
   { id: "slate", name: "Slate grey", swatch: ["#B9BFCB", "#2E3442"], pal: { piles: ["#C3C8D3", "#B9BFCB", "#CBD0DA", "#B1B7C4"], ground: "#79808F", warp: "#DADDE4", band: "#2E3442", gold: ["#CDD1DA", "#C3C8D2", "#D7DBE3", "#BFC4CE"] } },
-  { id: "navy", name: "Navy", swatch: ["#2E3B6E", "#C99B3F"], pal: { piles: ["#33407A", "#2E3B6E", "#37457F", "#2A3666"], ground: "#141B45", warp: "#3A478A", band: "#E9ECF4", gold: INK.gold } },
+  { id: "navy", name: "Navy", swatch: ["#2E3B6E", "#E9ECF4"], pal: { piles: ["#33407A", "#2E3B6E", "#37457F", "#2A3666"], ground: "#141B45", warp: "#3A478A", band: "#E9ECF4", gold: INK.gold } },
 ];
 
 export function terryCloth(tp: TerryPalette): Cloth {

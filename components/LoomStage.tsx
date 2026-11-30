@@ -1,14 +1,16 @@
 "use client";
-// The hero loom: the lotus chaddar is woven pick by pick, its fringe knots itself, and then a glint of
-// light keeps running over the zari threads. The cloth hangs from its rod, sways a little, tilts towards
-// the cursor, and the fringe swings when brushed.
+// The hero loom: our lotus Jacquard chaddar (rendered thread by thread offline) is woven onto the canvas pass
+// by pass, its fringe knots itself, and then a glint of light keeps running over the zari threads. The cloth
+// hangs from its rod, sways a little, tilts towards the cursor, and the fringe swings when brushed.
 import { useEffect, useRef } from "react";
 import { attachLoupe, inspect } from "@/lib/loupe";
+import { Reveal, loadImage } from "@/lib/reveal";
 import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
-import {
-  INK, Weaver, cellSize, dprCap, drawShuttle, glintMask, heroCloth, makeFringe, mix, prefersReduced, setup,
-  type Fringe,
-} from "@/lib/weave";
+import { dprCap, drawShuttle, makeFringe, mix, prefersReduced, setup, type Fringe } from "@/lib/weave";
+
+const IMG = { full: "/hero/chaddar.webp", small: "/hero/chaddar-sm.webp", glint: "/hero/glint.png" };
+const ASPECT = 1700 / 1120; // cloth height / width
+const WARP = "#22306f"; // the fringe is the indigo warp left unwoven
 
 const MARGIN = 44; // room either side of the cloth for the shuttle to fly out
 const SWEEP = 1800; // one pass of the glint
@@ -18,7 +20,7 @@ const STRIP = 28; // the shuttle flies in its own thin canvas, moved down row by
 type State = {
   dpr: number; cs: number; W: number; Hc: number; L: number; FH: number;
   fx: CanvasRenderingContext2D; gx: CanvasRenderingContext2D; sx: CanvasRenderingContext2D;
-  fringe: Fringe; weaver: Weaver;
+  fringe: Fringe; weaver: Reveal;
   tie: number; tieT: number;
   mask: HTMLCanvasElement | null; glintT: number; glintDirty: boolean;
   pointer: { x: number; y: number } | null;
@@ -41,16 +43,17 @@ export default function LoomStage() {
     const figure = tilt.parentElement as HTMLElement;
     const hero = (stage.closest("section") as HTMLElement) || document.body;
     const reduce = prefersReduced();
-    const cl = heroCloth();
     let s: State | null = null;
+    let pic: HTMLImageElement | null = null, glintPic: HTMLImageElement | null = null;
+    let dead = false;
     let visible = true;
     const tl = { rx: 0, ry: 0, tx: 0, ty: 0 };
 
     function build(animate: boolean) {
+      if (!pic) return;
       const dpr = dprCap(2);
-      const avail = Math.min(figure.clientWidth, 470);
-      const cs = cellSize(avail, cl.cols, dpr, 2), P = Math.round(cs * dpr);
-      const W = cl.cols * cs, Hc = cl.rows * cs, L = Math.round(Math.max(54, cs * 10)), FH = Hc + L + 14;
+      const W = Math.floor(Math.min(figure.clientWidth, 470)), cs = W / 103;
+      const Hc = Math.round(W * ASPECT), L = Math.round(Math.max(54, cs * 10)), FH = Hc + L + 14;
       stage.style.width = W + "px";
       stage.style.height = FH + "px";
       const cx = setup(clothCv, W, Hc, dpr);
@@ -59,9 +62,10 @@ export default function LoomStage() {
       fxCv.style.left = -MARGIN + "px";
       const sx = setup(shuttleCv, W + 2 * MARGIN, STRIP, dpr);
       shuttleCv.style.left = -MARGIN + "px";
-      const xs = Array.from({ length: cl.cols }, (_, c) => MARGIN + c * cs + cs / 2);
-      const fringe = makeFringe(xs, Hc, L, 5, mix(INK.warp[0], -0.05), Math.max(1.5, cs * 0.5));
-      const weaver = new Weaver(cl, cx, cs, P, { band: 6, pass: 320, wait: animate ? 600 : 0, startRow: animate ? 18 : cl.rows });
+      const n = Math.round(W / 4.2), pitch = W / n;
+      const xs = Array.from({ length: n }, (_, c) => MARGIN + c * pitch + pitch / 2);
+      const fringe = makeFringe(xs, Hc, L, 5, mix(WARP, 0.04), Math.max(1.5, pitch * 0.5));
+      const weaver = new Reveal(pic, cx, W, Hc, { passes: 16, pass: 260, wait: animate ? 500 : 0, overshoot: MARGIN - 6, done: !animate });
       s = {
         dpr, cs, W, Hc, L, FH, fx, gx, sx, fringe, weaver,
         tie: animate ? 0 : 1, tieT: 0,
@@ -78,8 +82,19 @@ export default function LoomStage() {
 
     function finished() {
       if (!s) return;
-      s.mask = glintMask(cl, s.cs, 1);
-      inspect.set(clothCv, { cl, cs: s.cs });
+      if (glintPic) {
+        const m = document.createElement("canvas");
+        setup(m, s.W, s.Hc, 1).drawImage(glintPic, 0, 0, s.W, s.Hc);
+        s.mask = m;
+      }
+      if (pic) inspect.set(clothCv, { img: pic, w: s.W, h: s.Hc });
+      // the pick glass always gets the full-resolution threads
+      if (pic && !pic.src.endsWith(IMG.full)) {
+        const { W, Hc } = s;
+        loadImage(IMG.full).then((im) => {
+          if (!dead && s && s.W === W) inspect.set(clothCv, { img: im, w: W, h: Hc });
+        });
+      }
       stage.classList.add("done");
       hintRef.current?.classList.add("show");
     }
@@ -244,7 +259,17 @@ export default function LoomStage() {
     };
 
     const heroInView = stage.getBoundingClientRect().top < innerHeight;
-    build(!reduce && heroInView);
+    const big = Math.min(figure.clientWidth, 470) * dprCap(2) > 700;
+    loadImage(big ? IMG.full : IMG.small).then((im) => {
+      if (dead) return;
+      pic = im;
+      build(!reduce && heroInView);
+    });
+    loadImage(IMG.glint).then((im) => {
+      if (dead) return;
+      glintPic = im;
+      if (s?.weaver.done) finished();
+    });
     const removeTask = addTask(task);
     const unwatch = watchVisible(hero, (v) => {
       visible = v;
@@ -257,6 +282,7 @@ export default function LoomStage() {
     stage.addEventListener("pointermove", onStageMove);
     stage.addEventListener("pointerleave", onStageLeave);
     return () => {
+      dead = true;
       removeTask();
       unwatch();
       unwidth();
@@ -279,7 +305,7 @@ export default function LoomStage() {
             className="cloth"
             ref={clothRef}
             role="img"
-            aria-label="A Jacquard chaddar being woven: a white and gold lotus appears on indigo damask between madder and gold borders, finished with a knotted fringe."
+            aria-label="A Jacquard chaddar being woven: a cream and gold lotus medallion on indigo damask, a field of rosettes and lotuses, and SOLAPUR borders at both ends, finished with a knotted fringe."
           />
           <canvas className="glint" ref={glintRef} aria-hidden="true" />
           <canvas className="fx" ref={fxRef} aria-hidden="true" />
@@ -288,7 +314,7 @@ export default function LoomStage() {
         </div>
       </div>
       <figcaption>
-        Our lotus, woven as a two-weft damask. Cotton and gold wefts float over the indigo warp wherever the pattern rises.
+        Our lotus chaddar, a Jacquard damask: cotton and gold wefts float over the indigo warp wherever the pattern rises.
       </figcaption>
       <p className="loom-hint" ref={hintRef} aria-hidden="true">
         <span className="hint-hover">Run your cursor along the fringe</span>

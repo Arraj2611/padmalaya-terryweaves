@@ -164,7 +164,7 @@ button { font: inherit; }
   0%, 100% { transform: perspective(1400px) rotateX(-.5deg) rotateZ(-.28deg); }
   50% { transform: perspective(1400px) rotateX(1.1deg) rotateZ(.28deg); }
 }
-.stage { position: relative; margin: 0 auto; width: min(100%, 470px); aspect-ratio: 103 / 152; touch-action: pan-y; }
+.stage { position: relative; margin: 0 auto; width: min(100%, 470px); aspect-ratio: 470 / 781; touch-action: pan-y; }
 .stage .rod { position: absolute; left: -14px; right: -14px; top: -6px; z-index: 3; }
 .stage canvas { position: absolute; top: 0; left: 0; }
 .stage canvas.cloth { position: relative; width: 100%; height: calc(100% - 68px); transition: box-shadow .8s; }
