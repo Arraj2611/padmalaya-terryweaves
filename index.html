@@ -12,11 +12,17 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#F4F5F9">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;1,400&family=Marcellus&family=Tiro+Devanagari+Marathi&display=swap">
+<link rel="preload" href="fonts/marcellus-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"Padmalaya Terryweaves","url":"https://padmalayaterryweaves.com/","email":"enquiries@padmalayaterryweaves.com","telephone":"+91 93705 88999","address":{"@type":"PostalAddress","streetAddress":"149/150, MIDC, Akkalkot Road","addressLocality":"Solapur","addressRegion":"Maharashtra","postalCode":"413006","addressCountry":"IN"}}
 </script>
 <style>
+@font-face{font-family:"Marcellus";src:url("fonts/marcellus-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Jost";src:url("fonts/jost-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Jost";src:url("fonts/jost-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Jost";src:url("fonts/jost-400-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Tiro Devanagari Marathi";src:url("fonts/tiro-marathi-400.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A8E0-A8FF}
 
 /* Layout idea: the page is a chaddar. Bleached cotton ground, indigo warp, a single gold weft.
    Every graphic is woven thread by thread in canvas; the page starts at a loom and ends in a knotted fringe. */
@@ -53,7 +59,7 @@ canvas{display:block}
 .thread-link:hover{background-size:100% 1px}
 
 /* header */
-.site-header{position:sticky;top:0;z-index:50;background:rgba(244,245,249,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:box-shadow .2s}
+.site-header{position:sticky;top:0;z-index:50;background:rgba(244,245,249,.97);transition:box-shadow .2s}
 .site-header.scrolled{box-shadow:0 1px 0 var(--line)}
 .nav{height:80px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--indigo)}
@@ -619,44 +625,18 @@ function damask({ cols, rows, top = 0, bottom = 0, motif }){
     lift: (r, c) => LIFT[m[r][c]](r, c) };
 }
 
-function lotusLayers(cols, rows, widthCells){
-  // rasterise the logo onto the loom grid by area coverage (8×8 samples per thread crossing)
-  const s = 8, cv = document.createElement("canvas"); cv.width = cols * s; cv.height = rows * s;
-  const x = cv.getContext("2d", { willReadFrequently: true });
-  const k = widthCells * s / 104, tx = cols * s / 2 - 60 * k, ty = rows * s / 2 - 55 * k;
-  const petal = new Path2D("M60 14C79 38 79 70 60 96C41 70 41 38 60 14Z");
-  const inner = [new Path2D("M60 34C70 52 70 72 60 86C50 72 50 52 60 34Z"), new Path2D("M60 50C65 60 65 72 60 80C55 72 55 60 60 50Z")];
-  const petals = [[0, 1], [-36, .82], [36, .82], [-70, .56], [70, .56]];
-  const each = fn => { for (const [a, sc] of petals){ x.save(); x.translate(60, 96); x.rotate(a * Math.PI / 180); x.scale(sc, sc); x.translate(-60, -96); fn(sc); x.restore(); } };
-  const run = (fn, thr) => {
-    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-    x.setTransform(k, 0, 0, k, tx, ty); x.lineJoin = "round"; x.lineCap = "round"; x.fillStyle = x.strokeStyle = "#000";
-    fn();
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    const d = x.getImageData(0, 0, cv.width, cv.height).data, out = [], lim = thr * 255 * s * s;
-    for (let r = 0; r < rows; r++){
-      const row = new Array(cols);
-      for (let c = 0; c < cols; c++){
-        let a = 0;
-        for (let yy = 0; yy < s; yy++){ let i = ((r * s + yy) * cv.width + c * s) * 4 + 3; for (let xx = 0; xx < s; xx++, i += 4) a += d[i]; }
-        row[c] = a >= lim;
-      }
-      out.push(row);
-    }
-    return out;
-  };
-  return {
-    fill: run(() => each(() => x.fill(petal)), .5),
-    white: run(() => each(sc => { x.lineWidth = Math.max(4.5, 3.4 / sc); x.stroke(petal); }), .42),
-    gold: run(() => { x.lineWidth = 2.8; x.stroke(inner[0]); x.fill(inner[1]); }, .42)
-  };
+const LOTUS = { fill: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAD4AAAAAAAAAAAAAAIA/AAAAAAAAAAAAAADAHwAAAAAAAAAAAAAA8B8AAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAD+DwAAAAAAAAAAAACA/w8AAAAAAAAAAAAAwP8HAAAAAAAAAAAAAPD/BwAAAAAAAAAAAAD4/wMAAAAAAAAAAAAA/P8BAAAAAAAAAAAAAP//AQAAAAAAAAAAAID//wAAAAAAAAAAAADA/38AAAAAAAAAAAAA8P9/AAAAAAAAAAAAAPj/PwAAAAAAAAAAAAD8/x8AAAAAAAAAAAAA//8fAAAAAAAAAAAAgP//DwAAAAAAAAACAMD//wcAgAAAAAAADwDg//8DAHgAAAAAgB8A8P//AQA/AAAAAMA/APz//wHgHwAAAADgfwD+//8A/A8AAAAA8P8A//9/gP8HAAAAAPj/gP//P+D/AwAAAAD8/8D//x/4/wEAAAAA/v/h//8P//8AAAAAAP//8f//x/9/AAAAAID///n///P/PwAAAACA///9///9/w8AAAAAwP////////8HAAAAAOD/////////AwAAAADw/////////wEAAAAA8P///////38AAAAAAPj///////8/AAAAAAD8////////HwAAAAAA/P///////wcAAAAAAP7///////8DAAAAAAD+////////AAAAAAAA////////fwAAAAAAAP///////x8AAAAAAID///////8PAAAAAACA////////AwAAAAAAwP///////wEAAAAAAMD//////38AAAAAAADA//////8fAAAAAAAAwP//////BwAAAAAAAOD//////wMAAAAAAPj/////////AwAAAID//////////w8AAADA//////////8HAAAAwP//////////AQAAAMD/////////fwAAAADA/////////x8AAAAAwP////////8HAAAAAMD/////////AQAAAADA////////fwAAAAAAwP///////x8AAAAAAMD///////8HAAAAAACA////////AAAAAAAAAP//////HwAAAAAAAAD+/////wMAAAAAAAAA+P/H/z8AAAAAAAAAAAAGADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==", white: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAwAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAPABAAAAAAAAAAAAAAD8AQAAAAAAAAAAAAAA/wEAAAAAAAAAAAAAgPcAAAAAAAAAAAAAAODxAAAAAAAAAAAAAAD4+AAAAAAAAAAAAAAAPHgAAAAAAAAAAAAAAB98AAAAAAAAAAAAAIAHPAAAAAAAAAAAAADgAT4AAAAAAAAAAAAA8AAeAAAAAAAAAAAAAHwAHwAAAAAAAAAAAAAeAA8AAAAAAAAAAAAAD4AHAAAAAAAAAAAAwAOABwAAAAAAAAAAAOABwAMAAAAAAAAAAADwAOABAAAAAAAAAAAAPADgAQAAAAAAAAAAAB4A8AAAAAAAAAAAAAAPAHgAAAAAAAAAAADAAwB4AAAAAAAAAB8A4AEAPADABwAAAIA/APAAAB4A+AMAAADA/wB4AAAPgP8BAAAA4P4APACAB+DvAAAAAHD8AQ4AgAP8cQAAAAA48IMHAMCDHzgAAAAAHPDDAwDg4QccAAAAAA7g5wEA8PwADgAAAAAHwPcAAHgfAAcAAACAB8B/AAD8B8ADAAAAgAPAPwAA/gHgAAAAAMABgB8AAD8AcAAAAADgAIAPAIAPADgAAAAAcACABwDAAwAcAAAAAHgAwAcA8AEADwAAAAA4AOAHAPwAgAMAAAAAHADwAwB+AMABAAAAAB4A+AOAPwDwAAAAAAAOAPgD4A8AOAAAAAAABwD8AfAHABwAAAAAgAcA/gH8AwAPAAAAAIADAO8A7gGAAwAAAADAA4D3gPcA4AEAAAAAwAHAc8B5AHAAAAAAAOABwHvwHgA8AAAAAADgAeA5OA8ADwAAAAAA4ADwPJ4HgAMAAAAAAPAAcBzHAeABAAAAAADwAHiO8wB4AAAAAAAA/gA873kA/gAAAAAA/P8DPHce4P8fAAAAgP//D54/D/7/PwAAAOAf+B/Pn8f/wD8AAADgAPg/z+f5PwAOAAAA8AB4/ufzPw+ABwAAAPAA+Pz3/ecD4AEAAADwAPj4+/74AHgAAAAA8AD4+P8/PgAeAAAAAPAA+PH/xw+ABwAAAADwAPDz//kB4AEAAAAA8ADw839+AHgAAAAAAPAB4P//DwAfAAAAAADwA8D//wHgBwAAAAAA4AfA/38A/AAAAAAAAMA/gP8P4B8AAAAAAACA//////8DAAAAAAAAAP////9/AAAAAAAAAAD4P4D/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==", gold: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAQAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAPgAAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAAAdwAAAAAAAAAAAAAAgDsAAAAAAAAAAAAAAMAYAAAAAAAAAAAAAABwHAAAAAAAAAAAAAAAGAwAAAAAAAAAAAAAAA4OAAAAAAAAAAAAAAAHBwAAAAAAAAAAAACAAQMAAAAAAAAAAAAAwIABAAAAAAAAAAAAAHDAAQAAAAAAAAAAAAA44gAAAAAAAAAAAAAADGEAAAAAAAAAAAAAAMYxAAAAAAAAAAAAAADjGAAAAAAAAAAAAACAcQwAAAAAAAAAAAAA4HwOAAAAAAAAAAAAAHA+BwAAAAAAAAAAAAA4nwMAAAAAAAAAAAAAnM8BAAAAAAAAAAAAAM7nAAAAAAAAAAAAAAD3dwAAAAAAAAAAAACA+zsAAAAAAAAAAAAAwP0dAAAAAAAAAAAAAOD+DgAAAAAAAAAAAABgfwMAAAAAAAAAAAAAMJ8BAAAAAAAAAAAAAJjPAAAAAAAAAAAAAADcdwAAAAAAAAAAAAAA7jsAAAAAAAAAAAAAAPYNAAAAAAAAAAAAAABzBgAAAAAAAAAAAACAuwMAAAAAAAAAAAAAgMkAAAAAAAAAAAAAAMB1AAAAAAAAAAAAAADgOAAAAAAAAAAAAAAA4A4AAAAAAAAAAAAAAGADAAAAAAAAAAAAAADwAQAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" };
+function lotusLayers(cols, rows){
+  // the logo rasterised onto the loom grid (103 x 76 threads), stored as packed bits
+  const unpack = b64 => { const s = atob(b64); return Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => { const i = r * cols + c; return (s.charCodeAt(i >> 3) >> (i & 7)) & 1; })); };
+  return { fill: unpack(LOTUS.fill), white: unpack(LOTUS.white), gold: unpack(LOTUS.gold) };
 }
 
 function heroCloth(){
   // a two-weft damask: cotton and gold wefts for the lotus, a tone-on-tone indigo weft inside the petals,
   // and a dark binding weft that disappears into the warp-faced satin ground
   const cols = 103, rows = 141, B = 18, MR = 76, LT = 70 - MR / 2, mid = 51;
-  const lot = lotusLayers(cols, MR, 84);
+  const lot = lotusLayers(cols, MR);
   const TONE = ["#3A4B98", "#384996", "#3C4D9B"], WHITE = ["#F3F4F9", "#ECEEF5", "#F6F7FB"];
   const u = k => ((((k - mid + 6) % 12) + 12) % 12), z = k => Math.abs(u(k) - 6);
   const chainAt = (y, c) => y === z(c) || y === 6 - z(c) || y === z(c - 1) || y === 6 - z(c - 1);
@@ -777,6 +757,7 @@ function makeFringe(xs, y0, L, group, color, lw){
         }
       }
     },
+    rest(){ for (const t of T) if (t.th !== 0 || t.om !== 0) return false; return true; },
     impulse(px, vx){
       for (const t of T){ const d = Math.abs(px - t.cx); if (d < 84){ t.om += vx * 1.5 * (1 - d / 84); t.om = Math.max(-4, Math.min(4, t.om)); } }
     },
@@ -860,8 +841,16 @@ function drawShuttle(x, sx, sy, fromX){
 function drawHeroFx(){
   if (!H) return;
   const x = H.fx;
-  x.clearRect(0, 0, H.W + 2 * MARGIN, H.Hc + H.L + 14);
-  H.fringe.draw(x, H.tie);
+  const fw = H.W + 2 * MARGIN, fh = H.Hc + H.L + 14;
+  x.clearRect(0, 0, fw, fh);
+  if ((H.tie === 0 || H.tie === 1) && H.fringe.rest()){
+    // the fringe is still: draw it once to a spare canvas and reuse it, instead of re-stroking every thread each frame
+    if (!H.fcache || H.fcacheTie !== H.tie){
+      H.fcache = H.fcache || document.createElement("canvas");
+      const fx2 = setup(H.fcache, fw, fh); fx2.clearRect(0, 0, fw, fh); H.fringe.draw(fx2, H.tie); H.fcacheTie = H.tie;
+    }
+    x.drawImage(H.fcache, 0, 0, fw, fh);
+  } else H.fringe.draw(x, H.tie);
   if (!H.done && H.wait <= 0){
     const fromX = H.dir > 0 ? MARGIN : MARGIN + H.W;
     drawShuttle(x, H.shuttleX, Math.min(H.Hc, (H.row + BAND) * H.cs) + 2, fromX);
@@ -916,21 +905,34 @@ tasks.add(heroTask);
 /* ---------- swatches, bands ---------- */
 const swatchDefs = { jacquard: [jacquardCloth(), 38], terry: [terryCloth(), 0], patta: [pattaCloth(), 38] };
 const inspect = new Map();
+// paint off-screen canvases only when they are about to scroll into view; until then they just hold their size
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  io.unobserve(e.target); const f = e.target.__paint; e.target.__paint = null; if (f) f();
+}), { rootMargin: "700px 0px" }) : null;
+function lazyPaint(cv, paint){ cv.__paint = paint; if (io) io.observe(cv); else paint(); }
 function buildSwatches(){
   document.querySelectorAll("canvas.swatch").forEach(cv => {
     const [cl, F] = swatchDefs[cv.dataset.cloth];
     const cs = cellSize(cv.parentElement.clientWidth, cl.cols), P = Math.round(cs * DPR);
-    const x = setup(cv, cl.cols * cs, cl.rows * cs + F);
-    drawCells(x, cl, cs, P, 0, cl.rows - 1, 0, cl.cols - 1);
-    if (F) drawLooseEnds(x, cl, cs, cl.rows * cs, F);
-    inspect.set(cv, { cl, cs });
+    cv.style.width = cl.cols * cs + "px"; cv.style.height = cl.rows * cs + F + "px";
+    inspect.delete(cv);
+    lazyPaint(cv, () => {
+      const x = setup(cv, cl.cols * cs, cl.rows * cs + F);
+      drawCells(x, cl, cs, P, 0, cl.rows - 1, 0, cl.cols - 1);
+      if (F) drawLooseEnds(x, cl, cs, cl.rows * cs, F);
+      inspect.set(cv, { cl, cs });
+    });
   });
 }
 function buildBands(){
   document.querySelectorAll("canvas[data-band]").forEach(cv => {
     const w = cv.parentElement.clientWidth, cs = Math.max(3, Math.round(5 * DPR)) / DPR, cols = Math.ceil(w / cs);
-    const cl = bandCloth(cols), x = setup(cv, w, cl.rows * cs);
-    drawCells(x, cl, cs, Math.round(cs * DPR), 0, cl.rows - 1, 0, cols - 1);
+    cv.style.width = w + "px"; cv.style.height = 15 * cs + "px";
+    lazyPaint(cv, () => {
+      const cl = bandCloth(cols), x = setup(cv, w, cl.rows * cs);
+      drawCells(x, cl, cs, Math.round(cs * DPR), 0, cl.rows - 1, 0, cols - 1);
+    });
   });
 }
 
@@ -939,9 +941,12 @@ const footCanvas = document.getElementById("foot-fringe");
 let FF = null;
 function buildFootFringe(){
   const w = footCanvas.parentElement.clientWidth, h = 60, gap = 6.5;
-  const xs = Array.from({ length: Math.floor(w / gap) }, (_, i) => i * gap + gap / 2);
-  FF = { x: setup(footCanvas, w, h), w, h, fringe: makeFringe(xs, 0, 50, 5, "#1E2A62", 2.6) };
-  drawFoot();
+  FF = null; footCanvas.style.width = w + "px"; footCanvas.style.height = h + "px";
+  lazyPaint(footCanvas, () => {
+    const xs = Array.from({ length: Math.floor(w / gap) }, (_, i) => i * gap + gap / 2);
+    FF = { x: setup(footCanvas, w, h), w, h, fringe: makeFringe(xs, 0, 50, 5, "#1E2A62", 2.6) };
+    drawFoot();
+  });
 }
 function drawFoot(){ if (!FF) return; FF.x.clearRect(0, 0, FF.w, FF.h); FF.fringe.draw(FF.x, 1); }
 tasks.add(dt => { if (!FF) return false; const a = FF.fringe.step(dt / 1000); drawFoot(); return a; });
