@@ -36,22 +36,83 @@ const STYLES: Record<ProductKind, Style[]> = {
   ],
   terry: [
     {
-      id: "solid", name: "Solid", file: "terry", ways: [
-        { id: "pink", name: "Rose pink", swatch: ["#F09AAE", "#FBD9E0"] },
-        { id: "mint", name: "Mint green", swatch: ["#6FCF9F", "#D3F0E2"] },
-        { id: "butter", name: "Butter yellow", swatch: ["#F0D27A", "#FAEBC0"] },
-        { id: "orchid", name: "Orchid", swatch: ["#E68AC8", "#F7D3EB"] },
-        { id: "peach", name: "Peach", swatch: ["#F29A68", "#FAD6BF"] },
-        { id: "sky", name: "Sky blue", swatch: ["#6FC8E0", "#CDEBF4"] },
+      id: "bead", name: "Bead border", file: "terry-bead", ways: [
+        { id: "pink", name: "Pink", swatch: ["#EC6FB5", "#F6BEDD"] },
+        { id: "sky", name: "Sky blue", swatch: ["#33A3DC", "#A3D5EF"] },
+        { id: "coral", name: "Coral", swatch: ["#EE5D66", "#F7B6BA"] },
+        { id: "beige", name: "Beige", swatch: ["#C4A184", "#E4D4C7"] },
+        { id: "lilac", name: "Lilac", swatch: ["#C58AD3", "#E4CAEB"] },
+        { id: "olive", name: "Olive", swatch: ["#7D9068", "#C4CDBB"] },
       ],
     },
     {
-      id: "jacquard", name: "Jacquard", file: "terry-jq", ways: [
-        { id: "garland", name: "Red garland", swatch: ["#D8403C", "#ECD9B9"] },
-        { id: "tulip", name: "Orange tulip", swatch: ["#EE7A3C", "#B8203A"] },
-        { id: "chevron", name: "Magenta chevron", swatch: ["#D02E86", "#F4A0C0"] },
-        { id: "zigzag", name: "Green zigzag", swatch: ["#6A9A2A", "#BDE08A"] },
-        { id: "amber", name: "Amber chevron", swatch: ["#EE9A30", "#B8321C"] },
+      id: "pinstripe", name: "Pinstripe", file: "terry-pinstripe", ways: [
+        { id: "sky", name: "Sky blue", swatch: ["#4AA8D8", "#ADD7ED"] },
+        { id: "magenta", name: "Magenta", swatch: ["#B9487E", "#DFACC4"] },
+        { id: "coral", name: "Coral", swatch: ["#E5605F", "#F3B7B7"] },
+        { id: "olive", name: "Olive", swatch: ["#7F9A66", "#C5D1BA"] },
+        { id: "lilac", name: "Lilac", swatch: ["#CF8AD8", "#E9CAED"] },
+        { id: "mauve", name: "Mauve", swatch: ["#8A6870", "#CABBBE"] },
+      ],
+    },
+    {
+      id: "satin", name: "Satin stripe", file: "terry-satin", ways: [
+        { id: "pink", name: "Pink", swatch: ["#F28FC0", "#F9CCE2"] },
+        { id: "aqua", name: "Aqua", swatch: ["#4FD0B6", "#AFE9DE"] },
+        { id: "orange", name: "Orange", swatch: ["#EF8A52", "#F7CAB1"] },
+        { id: "coral", name: "Coral", swatch: ["#F0637A", "#F8B8C3"] },
+        { id: "blue", name: "Blue", swatch: ["#2C8EE0", "#A0CCF1"] },
+        { id: "yellow", name: "Yellow", swatch: ["#F6B32A", "#FADC9F"] },
+      ],
+    },
+    {
+      id: "honeycomb", name: "Honeycomb", file: "terry-honeycomb", ways: [
+        { id: "teal", name: "Teal", swatch: ["#2AA6C8", "#9FD6E6"] },
+        { id: "berry", name: "Berry", swatch: ["#A8406E", "#D7A9BD"] },
+        { id: "pink", name: "Pink", swatch: ["#F294B6", "#F9CEDE"] },
+        { id: "green", name: "Green", swatch: ["#6F8A6A", "#BECABB"] },
+        { id: "plum", name: "Plum", swatch: ["#86566A", "#C8B2BB"] },
+        { id: "coral", name: "Coral", swatch: ["#EF6268", "#F7B8BB"] },
+      ],
+    },
+    {
+      id: "hotel", name: "Hotel", file: "terry-hotel", ways: [
+        { id: "maroon", name: "Maroon", swatch: ["#7C1A32", "#C497A2"] },
+        { id: "bottle", name: "Bottle green", swatch: ["#1D5A3C", "#99B4A7"] },
+        { id: "camel", name: "Camel", swatch: ["#D8B070", "#EDDBBE"] },
+        { id: "chocolate", name: "Chocolate", swatch: ["#5A3018", "#B4A197"] },
+        { id: "slate", name: "Slate", swatch: ["#3C4656", "#A7ABB2"] },
+        { id: "royal", name: "Royal blue", swatch: ["#1F4AC8", "#9AADE6"] },
+      ],
+    },
+    {
+      id: "jacquard", name: "Jacquard", file: "terry-jacquard", ways: [
+        { id: "orange", name: "Orange", swatch: ["#F2921A", "#F9D58C"] },
+        { id: "magenta", name: "Magenta", swatch: ["#D6338C", "#F7A6D0"] },
+        { id: "sunflower", name: "Sunflower", swatch: ["#7A5212", "#ECC82A"] },
+        { id: "teal", name: "Teal", swatch: ["#14A596", "#8EE0D0"] },
+        { id: "coral", name: "Coral", swatch: ["#EC4A3A", "#F9A28A"] },
+        { id: "lime", name: "Lime", swatch: ["#4E9A1E", "#B6E070"] },
+      ],
+    },
+    {
+      id: "velour", name: "Velour", file: "terry-velour", ways: [
+        { id: "mustard", name: "Mustard", swatch: ["#D8A028", "#EDD49E"] },
+        { id: "green", name: "Green", swatch: ["#6AA040", "#BBD4A9"] },
+        { id: "coral", name: "Coral", swatch: ["#F0564A", "#F8B2AD"] },
+        { id: "pink", name: "Pink", swatch: ["#E8288A", "#F49ECA"] },
+        { id: "purple", name: "Purple", swatch: ["#7A4A6E", "#C3ADBD"] },
+        { id: "orange", name: "Orange", swatch: ["#F39A2A", "#F9D19F"] },
+      ],
+    },
+    {
+      id: "polka", name: "Polka dot", file: "terry-polka", ways: [
+        { id: "pink", name: "Pink", swatch: ["#E66AB0", "#F3BBDB"] },
+        { id: "amber", name: "Amber", swatch: ["#F0B048", "#F8DBAC"] },
+        { id: "teal", name: "Teal", swatch: ["#35C0C0", "#A4E2E2"] },
+        { id: "coral", name: "Coral", swatch: ["#F07A6A", "#F8C3BB"] },
+        { id: "green", name: "Green", swatch: ["#9AD48A", "#D1EBCA"] },
+        { id: "orange", name: "Orange", swatch: ["#F6A040", "#FAD4A9"] },
       ],
     },
   ],
@@ -84,6 +145,26 @@ const STYLES: Record<ProductKind, Style[]> = {
         { id: "sky", name: "Sky blue", swatch: ["#3CC6EC", "#FAF8F0"] },
         { id: "coral", name: "Coral", swatch: ["#F05A6E", "#FAF8F0"] },
         { id: "green", name: "Green", swatch: ["#4ED87A", "#FAF8F0"] },
+      ],
+    },
+    {
+      id: "zigzag", name: "Zigzag", file: "napkin-zigzag", ways: [
+        { id: "pink", name: "Pink", swatch: ["#E848B8", "#F4ACDF"] },
+        { id: "mustard", name: "Mustard", swatch: ["#D8A838", "#EDD7A5"] },
+        { id: "blue", name: "Blue", swatch: ["#2A6FB8", "#9FBEDF"] },
+        { id: "coral", name: "Coral", swatch: ["#EE4A6A", "#F7ADBB"] },
+        { id: "yellow", name: "Yellow", swatch: ["#F2C41A", "#F9E497"] },
+        { id: "green", name: "Green", swatch: ["#2AA678", "#9FD6C2"] },
+      ],
+    },
+    {
+      id: "ribbed", name: "Ribbed", file: "napkin-ribbed", ways: [
+        { id: "pink", name: "Pink", swatch: ["#E8389A", "#F4A5D1"] },
+        { id: "orange", name: "Orange", swatch: ["#F6A034", "#FAD4A3"] },
+        { id: "green", name: "Green", swatch: ["#6A9A6A", "#BBD1BB"] },
+        { id: "mustard", name: "Mustard", swatch: ["#D8A03A", "#EDD4A6"] },
+        { id: "blue", name: "Blue", swatch: ["#4A7FE0", "#ADC5F1"] },
+        { id: "coral", name: "Coral", swatch: ["#EE5E5E", "#F7B6B6"] },
       ],
     },
   ],
