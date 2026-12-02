@@ -15,9 +15,9 @@ const RANGE: Product[] = [
     name: "Terry Towels",
     marathi: "टेरी टॉवेल",
     desc: "Looped-pile towels that soak up water and hold up to daily laundering, for homes, hotels and gyms.",
-    specs: [["Sizes", "Bath, hand, face"], ["Weight", "GSM to your spec"], ["Border", "Plain, dobby or Jacquard"]],
+    specs: [["Sizes", "1421 · 2754 · 3060"], ["Styles", "Solid with border stripes, Jacquard"], ["Weight", "GSM to your spec"]],
     quote: "Terry towels",
-    label: "Terry towel sample: looped pile with a dobby border",
+    label: "Terry towel sample: looped pile, solid with herringbone border stripes, or Jacquard with stripe panels and a raised motif",
   },
   {
     kind: "patta",

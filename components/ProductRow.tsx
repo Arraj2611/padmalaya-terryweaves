@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { attachLoupe, inspect } from "@/lib/loupe";
 import { Reveal, loadImage } from "@/lib/reveal";
 import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
-import { JACQUARD_WAYS, PATTA_WAYS, TERRY_WAYS, dprCap, drawShuttle, prefersReduced, setup } from "@/lib/weave";
+import { JACQUARD_WAYS, PATTA_WAYS, dprCap, drawShuttle, prefersReduced, setup } from "@/lib/weave";
 import { HookIcon } from "./icons";
 
 export type ProductKind = "jacquard" | "terry" | "patta";
@@ -26,13 +26,23 @@ type Style = { id: string; name: string; file: string; ways: Way[] };
 const STYLES: Record<ProductKind, Style[]> = {
   jacquard: [{ id: "jacquard", name: "Jacquard", file: "jacquard", ways: JACQUARD_WAYS }],
   terry: [
-    { id: "solid", name: "Solid", file: "terry", ways: TERRY_WAYS },
+    {
+      id: "solid", name: "Solid", file: "terry", ways: [
+        { id: "pink", name: "Rose pink", swatch: ["#F09AAE", "#FBD9E0"] },
+        { id: "mint", name: "Mint green", swatch: ["#6FCF9F", "#D3F0E2"] },
+        { id: "butter", name: "Butter yellow", swatch: ["#F0D27A", "#FAEBC0"] },
+        { id: "orchid", name: "Orchid", swatch: ["#E68AC8", "#F7D3EB"] },
+        { id: "peach", name: "Peach", swatch: ["#F29A68", "#FAD6BF"] },
+        { id: "sky", name: "Sky blue", swatch: ["#6FC8E0", "#CDEBF4"] },
+      ],
+    },
     {
       id: "jacquard", name: "Jacquard", file: "terry-jq", ways: [
-        { id: "red", name: "Red and pink", swatch: ["#C8262F", "#F7C9CD"] },
-        { id: "navy", name: "Navy and white", swatch: ["#2B3A7A", "#E9ECF4"] },
-        { id: "teal", name: "Teal and white", swatch: ["#1F5F63", "#E3F0EE"] },
-        { id: "beige", name: "Beige and brown", swatch: ["#E6D6B8", "#8A5A2B"] },
+        { id: "garland", name: "Red garland", swatch: ["#D8403C", "#ECD9B9"] },
+        { id: "tulip", name: "Orange tulip", swatch: ["#EE7A3C", "#B8203A"] },
+        { id: "chevron", name: "Magenta chevron", swatch: ["#D02E86", "#F4A0C0"] },
+        { id: "zigzag", name: "Green zigzag", swatch: ["#6A9A2A", "#BDE08A"] },
+        { id: "amber", name: "Amber chevron", swatch: ["#EE9A30", "#B8321C"] },
       ],
     },
   ],
