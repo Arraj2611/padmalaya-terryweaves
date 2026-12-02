@@ -249,6 +249,7 @@ section { scroll-margin-top: 80px; }
 .hanger { position: absolute; left: 0; right: 0; top: -25px; height: 30px; z-index: 2; color: var(--indigo-deep); }
 .hanger .hook { position: absolute; left: 50%; top: 0; width: 18px; height: 24px; transform: translateX(-50%); }
 .hanger .rod { position: absolute; left: -12px; right: -12px; bottom: 0; }
+.hanger.no-rod .rod { display: none; }
 
 .prod-info { min-width: 0; }
 .prod-info h3 { font-size: clamp(28px, 2.6vw, 36px); line-height: 1.12; }

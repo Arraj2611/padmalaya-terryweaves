@@ -10,7 +10,7 @@ import { dprCap, drawShuttle, makeFringe, mix, prefersReduced, setup, type Fring
 
 const IMG = { full: "/hero/chaddar.webp", small: "/hero/chaddar-sm.webp", glint: "/hero/glint.png" };
 const ASPECT = 1700 / 1120; // cloth height / width
-const WARP = "#22306f"; // the fringe is the indigo warp left unwoven
+const WARP = "#26389a"; // the fringe is the indigo warp left unwoven
 
 const MARGIN = 44; // room either side of the cloth for the shuttle to fly out
 const SWEEP = 1800; // one pass of the glint
@@ -327,7 +327,7 @@ export default function LoomStage() {
             className="cloth"
             ref={clothRef}
             role="img"
-            aria-label="A Jacquard chaddar being woven: a cream and gold lotus medallion on indigo damask, a field of rosettes and lotuses, and SOLAPUR borders at both ends, finished with a knotted fringe."
+            aria-label="A Jacquard chaddar being woven: a saffron and gold lotus medallion on indigo damask, a field of rosettes and lotuses, and SOLAPUR borders at both ends, finished with a knotted fringe."
           />
           <canvas className="glint" ref={glintRef} aria-hidden="true" />
           <canvas className="fx" ref={fxRef} aria-hidden="true" />
@@ -349,7 +349,7 @@ export default function LoomStage() {
         </div>
       </div>
       <figcaption>
-        Our lotus chaddar, a Jacquard damask: cotton and gold wefts float over the indigo warp wherever the pattern rises.
+        Our lotus chaddar, a Jacquard damask: saffron and gold wefts float over the indigo warp wherever the pattern rises.
       </figcaption>
       <p className="loom-hint" ref={hintRef} aria-hidden="true">
         <span className="hint-hover">Run your cursor along the fringe</span>

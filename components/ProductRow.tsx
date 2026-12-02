@@ -6,10 +6,10 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { attachLoupe, inspect } from "@/lib/loupe";
 import { Reveal, loadImage } from "@/lib/reveal";
 import { addTask, kick, watchVisible, watchWidth } from "@/lib/ticker";
-import { JACQUARD_WAYS, PATTA_WAYS, dprCap, drawShuttle, prefersReduced, setup } from "@/lib/weave";
+import { dprCap, drawShuttle, prefersReduced, setup } from "@/lib/weave";
 import { HookIcon } from "./icons";
 
-export type ProductKind = "jacquard" | "terry" | "patta";
+export type ProductKind = "jacquard" | "terry" | "napkin" | "mat" | "robe" | "patta";
 export type Product = {
   kind: ProductKind;
   name: string;
@@ -24,7 +24,16 @@ type Way = { id: string; name: string; swatch: [string, string] };
 type Style = { id: string; name: string; file: string; ways: Way[] };
 // each product comes in one or more styles, each with its own colourways (one rendered picture per colourway)
 const STYLES: Record<ProductKind, Style[]> = {
-  jacquard: [{ id: "jacquard", name: "Jacquard", file: "jacquard", ways: JACQUARD_WAYS }],
+  jacquard: [
+    {
+      id: "jacquard", name: "Jacquard", file: "jacquard", ways: [
+        { id: "indigo", name: "Indigo and saffron", swatch: ["#2B3FA0", "#F2B23A"] },
+        { id: "madder", name: "Red and yellow", swatch: ["#B3242C", "#F4C430"] },
+        { id: "bottle", name: "Green and orange", swatch: ["#1D7A4A", "#F39A2A"] },
+        { id: "plum", name: "Plum and pink", swatch: ["#7A2378", "#F29AC0"] },
+      ],
+    },
+  ],
   terry: [
     {
       id: "solid", name: "Solid", file: "terry", ways: [
@@ -46,20 +55,72 @@ const STYLES: Record<ProductKind, Style[]> = {
       ],
     },
   ],
+  napkin: [
+    {
+      id: "plain", name: "Plain", file: "napkin-plain", ways: [
+        { id: "pink", name: "Pink", swatch: ["#E8379A", "#FFFFFF"] },
+        { id: "yellow", name: "Yellow", swatch: ["#F6B812", "#FFFFFF"] },
+        { id: "sky", name: "Sky blue", swatch: ["#2FC0E8", "#FFFFFF"] },
+        { id: "green", name: "Green", swatch: ["#3ED46A", "#FFFFFF"] },
+        { id: "orange", name: "Orange", swatch: ["#F6844A", "#FFFFFF"] },
+        { id: "maroon", name: "Maroon", swatch: ["#8A1838", "#FFFFFF"] },
+      ],
+    },
+    {
+      id: "square", name: "Square", file: "napkin-square", ways: [
+        { id: "pink", name: "Pink", swatch: ["#EE3E98", "#C9357F"] },
+        { id: "orange", name: "Orange", swatch: ["#F6864A", "#D4733F"] },
+        { id: "green", name: "Green", swatch: ["#46D46E", "#3CB55E"] },
+        { id: "yellow", name: "Yellow", swatch: ["#F8B41C", "#D59B18"] },
+        { id: "blue", name: "Blue", swatch: ["#34B4EA", "#2C9AC9"] },
+        { id: "slate", name: "Slate blue", swatch: ["#6F86B0", "#5F7397"] },
+      ],
+    },
+    {
+      id: "embroid", name: "Embroidered", file: "napkin-embroid", ways: [
+        { id: "yellow", name: "Yellow", swatch: ["#F6B812", "#FAF8F0"] },
+        { id: "peach", name: "Peach", swatch: ["#F8946A", "#FAF8F0"] },
+        { id: "magenta", name: "Magenta", swatch: ["#E04AB8", "#FAF8F0"] },
+        { id: "sky", name: "Sky blue", swatch: ["#3CC6EC", "#FAF8F0"] },
+        { id: "coral", name: "Coral", swatch: ["#F05A6E", "#FAF8F0"] },
+        { id: "green", name: "Green", swatch: ["#4ED87A", "#FAF8F0"] },
+      ],
+    },
+  ],
+  mat: [
+    {
+      id: "key", name: "Greek key", file: "mat", ways: [
+        { id: "beige", name: "Beige", swatch: ["#CFAE8C", "#B8987A"] },
+        { id: "white", name: "White", swatch: ["#F3F2EE", "#DCDAD3"] },
+        { id: "blue", name: "Royal blue", swatch: ["#1F4FD0", "#1A43B0"] },
+        { id: "brown", name: "Brown", swatch: ["#A8642E", "#8F5527"] },
+        { id: "maroon", name: "Maroon", swatch: ["#7E1A2C", "#6B1625"] },
+        { id: "charcoal", name: "Charcoal", swatch: ["#5A5C62", "#4C4E53"] },
+      ],
+    },
+  ],
+  robe: [{ id: "shawl", name: "Shawl collar", file: "robe", ways: [{ id: "white", name: "White", swatch: ["#F7F6F2", "#E4E2DC"] }] }],
   patta: [
-    { id: "stripes", name: "All-over stripes", file: "patta", ways: PATTA_WAYS },
+    {
+      id: "stripes", name: "All-over stripes", file: "patta", ways: [
+        { id: "market", name: "Market brights", swatch: ["#D7262E", "#F4C21A"] },
+        { id: "solapur", name: "Red and green", swatch: ["#E0242B", "#1D8A3C"] },
+        { id: "sunset", name: "Sunset", swatch: ["#E8601C", "#7A2A8A"] },
+        { id: "peacock", name: "Peacock", swatch: ["#1A8C9C", "#F2B418"] },
+      ],
+    },
     {
       id: "border", name: "Solid with border", file: "patta-band", ways: [
-        { id: "maroon", name: "Maroon", swatch: ["#8A1A2E", "#F08A1C"] },
-        { id: "rust", name: "Rust", swatch: ["#A8431F", "#2F4D8A"] },
-        { id: "navy", name: "Navy", swatch: ["#1C2A6E", "#E0242B"] },
+        { id: "maroon", name: "Maroon", swatch: ["#9A1A30", "#F08A1C"] },
+        { id: "rust", name: "Rust", swatch: ["#B8481F", "#2F4D8A"] },
+        { id: "royal", name: "Royal blue", swatch: ["#2440B0", "#E0242B"] },
         { id: "green", name: "Green", swatch: ["#1D5A3A", "#F08A1C"] },
       ],
     },
   ],
 };
 // picture size (px) of each product's renders: every colourway of a product shares one silhouette
-const SIZE = { jacquard: [1000, 989], terry: [1000, 894], patta: [1000, 1016] } as const;
+const SIZE = { jacquard: [1000, 989], terry: [1000, 894], napkin: [1000, 894], mat: [1000, 894], robe: [1000, 1340], patta: [1000, 1016] } as const;
 const src = (kind: ProductKind, s: number, i: number) => `/products/${STYLES[kind][s].file}-${STYLES[kind][s].ways[i].id}.webp`;
 
 const M = 40; // margin for the shuttle to fly out either side
@@ -273,7 +334,7 @@ export default function ProductRow({ p, flip }: { p: Product; flip?: boolean }) 
             ref={wrapRef}
             style={{ aspectRatio: `${SIZE[p.kind][0]} / ${SIZE[p.kind][1]}` } as CSSProperties}
           >
-            <div className="hanger" aria-hidden="true">
+            <div className={`hanger${p.kind === "robe" ? " no-rod" : ""}`} aria-hidden="true">
               <HookIcon />
               <div className="rod" />
             </div>

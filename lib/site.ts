@@ -17,7 +17,7 @@ export const SITE = {
 export const waLink = (text: string = SITE.waText) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
-export const PRODUCTS = ["Jacquard chaddars", "Terry towels", "Patta chaddars", "More than one"] as const;
+export const PRODUCTS = ["Terry towels", "Napkins", "Bath mats", "Bath robes", "Jacquard chaddars", "Patta chaddars", "More than one"] as const;
 export const TOPICS = [
   "Order status",
   "Change an order",

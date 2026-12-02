@@ -20,6 +20,33 @@ const RANGE: Product[] = [
     label: "Terry towel sample: looped pile, solid with herringbone border stripes, or Jacquard with stripe panels and a raised motif",
   },
   {
+    kind: "napkin",
+    name: "Napkins",
+    marathi: "नॅपकिन",
+    desc: "Small terry napkins for salons, kitchens, hotels and gifting. Plain with white pinstripes, raised squares, or embroidered.",
+    specs: [["Size", "1421 · 14″ × 21″"], ["Styles", "Plain, Square, Embroidered"], ["Colours", "Mixed or single shade"]],
+    quote: "Napkins",
+    label: "Terry napkin sample",
+  },
+  {
+    kind: "mat",
+    name: "Bath Mats",
+    marathi: "बाथ मॅट",
+    desc: "Heavy terry bath mats with a Greek-key border pressed into the pile, made for hotel bathrooms and daily washing.",
+    specs: [["Design", "Greek-key border"], ["Colours", "Six shades, or yours"], ["Sizes", "To order"]],
+    quote: "Bath mats",
+    label: "Terry bath mat with a Greek-key border",
+  },
+  {
+    kind: "robe",
+    name: "Bath Robes",
+    marathi: "बाथरोब",
+    desc: "White terry bath robes with a shawl collar, belt and two patch pockets, for hotels, spas and salons.",
+    specs: [["Colour", "White"], ["Style", "Shawl collar, belted"], ["Sizes", "To order"]],
+    quote: "Bath robes",
+    label: "White terry bath robe with a shawl collar, on a hanger",
+  },
+  {
     kind: "patta",
     name: "Patta Chaddars",
     marathi: "पट्टा चादर",
@@ -37,7 +64,7 @@ export default function Products() {
         <div className="head">
           <h2 id="range-title">What we weave</h2>
           <p>
-            Every cloth is woven to order, in your size, weight, colours and packing.{" "}
+            Every piece is made to order, in your size, weight, colours and packing.{" "}
             <span className="hint-hover">Move over a cloth</span>
             <span className="hint-touch">Tap a cloth</span> to see its weave through a pick glass, the lens buyers use to
             count threads, and try a colourway to see it re-woven.

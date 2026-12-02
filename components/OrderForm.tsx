@@ -25,6 +25,9 @@ const QTY = ["100", "500", "1000", "5000+"];
 const HINTS: Record<string, string> = {
   "Jacquard chaddars": "Size, design, colours, packing, delivery city",
   "Terry towels": "Size, GSM, colours, border, packing, delivery city",
+  "Napkins": "Style, colours, quantity in dozens, delivery city",
+  "Bath mats": "Size, colours, packing, delivery city",
+  "Bath robes": "Sizes, quantity, logo or plain, delivery city",
   "Patta chaddars": "Size, stripe colours, packing, delivery city",
   "More than one": "Products, sizes, GSM, colours, packing, delivery city",
 };
