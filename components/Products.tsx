@@ -15,7 +15,7 @@ const RANGE: Product[] = [
     name: "Terry Towels",
     marathi: "टेरी टॉवेल",
     desc: "Our own range, woven in Solapur: solid towels with bead, pinstripe, satin or honeycomb borders, heavy hotel towels, and yarn-dyed Jacquard, velour and polka-dot designs.",
-    specs: [["Sizes", "1421 · 2754 · 3060"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
+    specs: [["Sizes", "1421 · 2754 · 3060 · 3672"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
     quote: "Terry towels",
     label: "Terry towel sample in the chosen design and colour"
   },
