@@ -17,7 +17,19 @@ export const SITE = {
 export const waLink = (text: string = SITE.waText) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
-export const PRODUCTS = ["Terry towels", "Napkins", "Bath mats", "Bath robes", "Jacquard chaddars", "Patta chaddars", "More than one"] as const;
+export const PRODUCTS = ["Terry towels", "Napkins", "Napkin bouquets", "Bath mats", "Bath robes", "Jacquard chaddars", "Patta chaddars", "More than one"] as const;
+
+// Placeholder for the order form's "Details" box, per product.
+export const ORDER_HINTS: Record<(typeof PRODUCTS)[number], string> = {
+  "Terry towels": "Size, GSM, colours, border, packing, delivery city",
+  "Napkins": "Style, colours, quantity in dozens, delivery city",
+  "Napkin bouquets": "Format, colours, logo or plain, quantity, event date, delivery city",
+  "Bath mats": "Size, colours, packing, delivery city",
+  "Bath robes": "Sizes, quantity, logo or plain, delivery city",
+  "Jacquard chaddars": "Size, design, colours, packing, delivery city",
+  "Patta chaddars": "Size, stripe colours, packing, delivery city",
+  "More than one": "Products, sizes, GSM, colours, packing, delivery city",
+};
 export const TOPICS = [
   "Order status",
   "Change an order",

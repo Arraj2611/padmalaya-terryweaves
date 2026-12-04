@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import gsap from "gsap";
 import LotusMark from "./LotusMark";
 import { WaIcon } from "./icons";
-import { PRODUCTS, SITE, TOPICS, waLink } from "@/lib/site";
+import { ORDER_HINTS, PRODUCTS, SITE, TOPICS, waLink } from "@/lib/site";
 import { prefersReduced } from "@/lib/weave";
 
 type Kind = "order" | "support";
@@ -22,16 +22,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[+0-9 ()-]{8,20}$/;
 const REQUIRED: Key[] = ["name", "phone", "email", "message"];
 const QTY = ["100", "500", "1000", "5000+"];
-const HINTS: Record<string, string> = {
-  "Jacquard chaddars": "Size, design, colours, packing, delivery city",
-  "Terry towels": "Size, GSM, colours, border, packing, delivery city",
-  "Napkins": "Style, colours, quantity in dozens, delivery city",
-  "Bath mats": "Size, colours, packing, delivery city",
-  "Bath robes": "Sizes, quantity, logo or plain, delivery city",
-  "Patta chaddars": "Size, stripe colours, packing, delivery city",
-  "More than one": "Products, sizes, GSM, colours, packing, delivery city",
-};
-
 function check(f: Fields, kind: Kind) {
   const e: Partial<Record<Key, string>> = {};
   if (!f.name.trim()) e.name = "Add your name.";
@@ -304,7 +294,7 @@ export default function OrderForm() {
               name="message"
               maxLength={3000}
               rows={5}
-              placeholder={order ? HINTS[f.product] : "What happened, and what you'd like us to do"}
+              placeholder={order ? ORDER_HINTS[f.product as (typeof PRODUCTS)[number]] : "What happened, and what you'd like us to do"}
               value={f.message}
               onChange={set("message")}
               onBlur={blur("message")}
