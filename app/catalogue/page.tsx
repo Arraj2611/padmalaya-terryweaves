@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import CatalogueHero from "@/components/catalogue/CatalogueHero";
+import CatalogueProvider from "@/components/catalogue/CatalogueProvider";
+import ChapterNav from "@/components/catalogue/ChapterNav";
 import Chapter from "@/components/catalogue/Chapter";
 import CloseSection from "@/components/catalogue/CloseSection";
 import Footer from "@/components/Footer";
@@ -47,13 +49,16 @@ export default function CataloguePage() {
         Skip to content
       </a>
       <Header />
-      <main id="main" className="cat">
-        <CatalogueHero />
-        {CHAPTERS.map((c) => (
-          <Chapter key={c.id} c={c} />
-        ))}
-        <CloseSection />
-      </main>
+      <CatalogueProvider>
+        <main id="main" className="cat">
+          <CatalogueHero />
+          {CHAPTERS.map((c) => (
+            <Chapter key={c.id} c={c} />
+          ))}
+          <CloseSection />
+        </main>
+        <ChapterNav />
+      </CatalogueProvider>
       <Footer />
       <Loupe />
       <OffscreenPause />

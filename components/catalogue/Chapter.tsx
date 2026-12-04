@@ -2,6 +2,12 @@ import type { ReactNode } from "react";
 import { PICS, type Chapter as ChapterData, type Item } from "@/lib/catalogue";
 import ItemCard from "./ItemCard";
 import Pic from "./Pic";
+import Bloom from "./unveil/Bloom";
+import Fan from "./unveil/Fan";
+import Loom from "./unveil/Loom";
+import Stack from "./unveil/Stack";
+import Steam from "./unveil/Steam";
+import Stripes from "./unveil/Stripes";
 
 const CARD = "(max-width: 900px) 45vw, 280px";
 const scale = (kind: string, dark = false) => <div className={`cat-scale${dark ? " cat-scale-dark" : ""}`} data-kind={kind} />;
@@ -9,16 +15,7 @@ const scale = (kind: string, dark = false) => <div className={`cat-scale${dark ?
 function Terry({ items }: { items: readonly Item[] }) {
   return (
     <>
-      <div className="cat-terry-stage">
-        <div className="cat-stage cat-tower" data-unveil="stack" role="img" aria-label="Eleven folded terry towels stacked into a tower, each a different design">
-          <Pic base="tower" {...PICS.tower} sizes="(max-width: 760px) 52vw, 520px" />
-        </div>
-        <ol className="cat-ledger" aria-label="The eleven designs">
-          {items.map((it) => (
-            <li key={it.id}><button type="button" data-open={it.id}><b>{it.name}</b><em>{it.pile}</em></button></li>
-          ))}
-        </ol>
-      </div>
+      <Stack items={items} />
       <h3 className="cat-sub">All eleven designs</h3>
       <p className="cat-sub-note">Tap a design to see it large, try it in another shade, and add it to your slip. Colours on screen are a guide only.</p>
       <div className="cat-cards" id="cat-cards-terry">
@@ -39,9 +36,7 @@ function Napkins({ items }: { items: readonly Item[] }) {
   return (
     <>
       <div className="cat-split">
-        <div className="cat-stage cat-fan" data-unveil="fan">
-          <Pic base="fan" {...PICS.fan} sizes="(max-width: 900px) 90vw, 500px" />
-        </div>
+        <Fan />
         <div className="cat-copy">
           <h3 className="cat-sub cat-sub-top">Five styles</h3>
           <p>Tap a style to see it large and try it in another shade.</p>
@@ -59,17 +54,7 @@ function Napkins({ items }: { items: readonly Item[] }) {
 function Bouquets({ items }: { items: readonly Item[] }) {
   return (
     <>
-      <div className="cat-stage cat-bq-stage" data-unveil="bloom">
-        <div className="cat-bq-row">
-          {items.map((it) => (
-            <button key={it.id} className="cat-bq" type="button" data-open={it.id}>
-              <span className="cat-pic"><Pic base={it.img} w={it.w} h={it.h} alt={it.alt} sizes="(max-width: 760px) 45vw, 280px" /></span>
-              <b>{it.name}</b>
-              <em>{it.pile}</em>
-            </button>
-          ))}
-        </div>
-      </div>
+      <Bloom items={items} />
       <div className="cat-logo-note">
         <b>Your logo, on every napkin</b>
         <p>Logo print on request: a company or event logo on the napkins. Tell us the occasion, the colours and the count.</p>
@@ -81,9 +66,7 @@ function Bouquets({ items }: { items: readonly Item[] }) {
 function Bath({ items }: { items: readonly Item[] }) {
   return (
     <div className="cat-split">
-      <div className="cat-stage cat-steam" data-unveil="steam">
-        <Pic base="bath-white" {...PICS["bath-white"]} className="cat-sharp" sizes="(max-width: 900px) 90vw, 500px" />
-      </div>
+      <Steam />
       <div className="cat-copy">
         <h3 className="cat-sub cat-sub-top">The hotel room, in terry</h3>
         <p>Robes in white terry with a shawl collar, a belt and two patch pockets. Mats with a Greek-key border in six shades: open the mat to try them.</p>
@@ -99,9 +82,7 @@ function Jacquard({ items }: { items: readonly Item[] }) {
   const it = items[0];
   return (
     <div className="cat-split cat-split-chad">
-      <div className="cat-stage cat-loom" data-unveil="loom">
-        <Pic base={it.img} w={it.w} h={it.h} alt={it.alt} sizes="(max-width: 900px) 90vw, 540px" />
-      </div>
+      <Loom item={it} />
       <div className="cat-copy">
         <h3 className="cat-sub cat-sub-top">Woven, pass by pass</h3>
         <p>
@@ -119,9 +100,7 @@ function Patta({ items }: { items: readonly Item[] }) {
   return (
     <>
       <div className="cat-split cat-split-chad">
-        <div className="cat-stage cat-stripes" data-unveil="stripes" role="img" aria-label={it.alt}>
-          <Pic base={it.img} w={it.w} h={it.h} alt="" sizes="(max-width: 900px) 90vw, 560px" />
-        </div>
+        <Stripes item={it} />
         <div className="cat-copy">
           <h3 className="cat-sub cat-sub-top">Every band, a weft colour</h3>
           <p>

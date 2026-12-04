@@ -1,0 +1,237 @@
+"use client";
+// The design sheet: the large render with the pick glass, the live shade preview, sizes, and the quote buttons.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import gsap from "gsap";
+import { ITEMS, chapterOf, imgSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
+import { Dye } from "@/lib/dye";
+import { attachLoupe, hideLoupe, inspect } from "@/lib/loupe";
+import { loadImage } from "@/lib/reveal";
+import { waLink } from "@/lib/site";
+import { describeLine, type SlipLine } from "@/lib/slip";
+import { useCatalogue, type SheetState } from "./CatalogueProvider";
+import { reducedMotion } from "./unveil/useUnveil";
+
+type Props = { state: SheetState | null; onShade(s: string | null): void; onStep(d: 1 | -1): void; onClose(): void };
+
+const Arrow = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={d} /></svg>
+);
+
+function Info({ it, shade, onShade, onClose }: { it: Item; shade: string | null; onShade(s: string | null): void; onClose(): void }) {
+  const { addLine } = useCatalogue();
+  const [sizes, setSizes] = useState<number[]>([]);
+  const [last, setLast] = useState<number | null>(null);
+  const [added, setAdded] = useState(false);
+  const list = chapterOf(it).items, idx = list.indexOf(it);
+  const realName = it.realName ?? "As shown";
+  const hex = shadeByName(it, shade)?.[1] ?? "";
+  const line: SlipLine = {
+    id: it.id, shade: it.shades ? (shade ?? realName) : "", hex, qty: "",
+    sizes: [...sizes].sort((a, b) => a - b).map((i) => it.sizes![i].code),
+  };
+  const toggle = (i: number) => {
+    setSizes((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
+    setLast(i);
+  };
+  const read = last !== null && it.sizes
+    ? [it.sizes[last].code, it.sizes[last].inch, it.sizes[last].cm, it.sizes[last].gsm].filter(Boolean).join(" · ")
+    : it.sizes ? (it.kind === "terry" ? "Pick one or more sizes; each is woven to the GSM you need." : "Pick one or more sizes.") : it.sizesText;
+  const add = () => {
+    addLine(line);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+  return (
+    <div className="cat-sh-info">
+      <div className="cat-sh-top">
+        <span>{chapterOf(it).title}, {idx + 1} of {list.length}</span>
+        <button className="cat-x" type="button" onClick={onClose} aria-label="Close"><Arrow d="M6 6l12 12M18 6L6 18" /></button>
+      </div>
+      <div>
+        <h2 id="cat-sheet-title">{it.name}</h2>
+        <p className="cat-pile">{it.pile}</p>
+      </div>
+      <p className="cat-desc">{it.desc}{it.note ? ` ${it.note}` : ""}</p>
+      {it.shades && (
+        <div className="cat-grp">
+          <h3>Shade <span className="cat-shade-name">{shade ?? realName}</span></h3>
+          <div className="cat-shades" role="radiogroup" aria-label="Shade">
+            <button className="cat-sw cat-sw-as-shown" type="button" role="radio" aria-checked={!shade} aria-label={realName} title={realName}
+              onClick={() => onShade(null)} style={{ "--c1": it.real![0], "--c2": it.real![1] } as CSSProperties}><i /></button>
+            {it.shades.map(([n, h]) => (
+              <button key={n} className="cat-sw" type="button" role="radio" aria-checked={shade === n} aria-label={n} title={n} data-name={n}
+                onClick={() => onShade(n)} style={{ "--c": h } as CSSProperties}><i /></button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="cat-grp">
+        <h3>Sizes</h3>
+        {it.sizes && (
+          <div className="cat-sizes">
+            {it.sizes.map((s, i) => (
+              <button key={s.code} className="cat-sz" type="button" aria-pressed={sizes.includes(i)} onClick={() => toggle(i)}>{s.code}</button>
+            ))}
+          </div>
+        )}
+        <p className="cat-sz-read" aria-live="polite">{read}</p>
+      </div>
+      <div className="cat-sh-acts">
+        <button className="btn" type="button" id="cat-sh-add" onClick={add}>{added ? "Added to your slip ✓" : "Add to sample slip"}</button>
+        <a className="btn btn-quiet" href={waLink(`Hello Padmalaya Terryweaves, I'd like a quote for: ${describeLine(line)}. (From your online catalogue.)`)} target="_blank" rel="noopener">
+          Ask on WhatsApp
+        </a>
+      </div>
+      {it.shades && <p className="cat-sh-note">Colours on screen are a guide only.</p>}
+    </div>
+  );
+}
+
+export default function Sheet({ state, onShade, onStep, onClose }: Props) {
+  const last = useRef<SheetState | null>(null);
+  if (state) last.current = state;
+  const cur = state ?? last.current;
+  const it = cur ? ITEMS[cur.id] : null;
+  const open = !!state;
+  const panelRef = useRef<HTMLDivElement>(null), artRef = useRef<HTMLDivElement>(null);
+  const baseRef = useRef<HTMLImageElement>(null), cvRef = useRef<HTMLCanvasElement>(null);
+  const dyeRef = useRef<Dye | null>(null), loaded = useRef<string | null>(null), token = useRef(0);
+  const [gl, setGl] = useState(false);
+  const dyed = !!(it?.map && gl);
+  const hex = it ? shadeByName(it, cur?.shade ?? null)?.[1] ?? null : null;
+
+  useEffect(() => {
+    dyeRef.current = Dye.create(cvRef.current!);
+    setGl(!!dyeRef.current);
+    return attachLoupe(artRef.current!);
+  }, []);
+
+  // page behind: no scrolling; the pick glass reads the dyed canvas or the plain render
+  useEffect(() => {
+    document.documentElement.classList.toggle("cat-lock", open);
+    if (!open) hideLoupe();
+  }, [open]);
+  useEffect(() => {
+    const art = artRef.current!;
+    if (open && it) inspect.set(art, { img: dyed ? cvRef.current! : baseRef.current!, w: art.clientWidth, h: art.clientHeight });
+  }, [open, it, dyed]);
+
+  // load a new render into the dye, or re-dye the one showing
+  useEffect(() => {
+    const dye = dyeRef.current;
+    if (!open || !it || !dye || !it.map) return;
+    if (loaded.current === it.id) {
+      dye.set(hex, !reducedMotion());
+      return;
+    }
+    const my = ++token.current;
+    Promise.all([loadImage(imgSrc(it.img, 960)), loadImage(mapSrc(it.map))])
+      .then(([a, m]) => {
+        if (my !== token.current) return;
+        dye.load(a, m, it.L!, hex);
+        loaded.current = it.id;
+      })
+      .catch(() => setGl(false));
+  }, [open, it, hex]);
+  useEffect(() => {
+    if (!open) loaded.current = null;
+  }, [open]);
+
+  // the card's picture flies into the sheet
+  useLayoutEffect(() => {
+    const img = state?.from?.querySelector("img");
+    const panel = panelRef.current!, art = artRef.current!;
+    if (!state || !img || reducedMotion()) return;
+    panel.style.transition = "none";
+    panel.style.transform = "none";
+    panel.style.opacity = "1";
+    const t = art.getBoundingClientRect(), f = img.getBoundingClientRect();
+    panel.style.transform = "";
+    panel.style.opacity = "";
+    void panel.offsetWidth;
+    panel.style.transition = "";
+    const fl = img.cloneNode() as HTMLImageElement;
+    fl.className = "cat-flyer";
+    fl.removeAttribute("loading");
+    Object.assign(fl.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px`, objectFit: "contain" });
+    document.body.appendChild(fl);
+    art.style.opacity = "0";
+    gsap.to(fl, {
+      left: t.left, top: t.top, width: t.width, height: t.height, duration: 0.6, ease: "power3.inOut",
+      onComplete() {
+        art.style.opacity = "1";
+        dyeRef.current?.resize();
+        gsap.to(fl, { opacity: 0, duration: 0.18, onComplete: () => fl.remove() });
+      },
+    });
+    return () => {
+      art.style.opacity = "1";
+      fl.remove();
+    };
+  }, [state?.opened]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // keys: Esc closes, arrows step, Tab stays inside; focus starts on Close
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current!;
+    const t = setTimeout(() => panel.querySelector<HTMLElement>(".cat-x")?.focus({ preventScroll: true }), 60);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") onStep(1);
+      else if (e.key === "ArrowLeft") onStep(-1);
+      else if (e.key === "Tab") {
+        const f = [...panel.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")].filter((x) => x.offsetParent !== null);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) {
+          e.preventDefault();
+          f[f.length - 1].focus();
+        } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+          e.preventDefault();
+          f[0].focus();
+        }
+      }
+    };
+    const resize = () => dyeRef.current?.resize();
+    addEventListener("keydown", key);
+    addEventListener("resize", resize);
+    return () => {
+      clearTimeout(t);
+      removeEventListener("keydown", key);
+      removeEventListener("resize", resize);
+    };
+  }, [open, onClose, onStep]);
+
+  // swipe to the next design; drag the picture down to close
+  const touch = useRef<[number, number]>([0, 0]);
+  const start = (e: TouchEvent) => (touch.current = [e.touches[0].clientX, e.touches[0].clientY]);
+  const end = (e: TouchEvent) => {
+    const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1];
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) onStep(dx < 0 ? 1 : -1);
+    else if (dy > 90 && dy > Math.abs(dx) * 1.4) onClose();
+  };
+
+  const many = it ? chapterOf(it).items.length > 1 : false;
+  return (
+    <div id="cat-sheet" className={`cat-sheet${open ? " is-open" : ""}`} role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title" aria-hidden={!open} inert={!open}>
+      <div className="cat-veil" onClick={onClose} />
+      <div className="cat-panel" ref={panelRef}>
+        <span className="cat-grab" aria-hidden="true" />
+        <div className="cat-sh-stage">
+          <div className="cat-art" ref={artRef} onTouchStart={start} onTouchEnd={end} style={it ? { aspectRatio: `${it.w} / ${it.h}` } : undefined}>
+            {it && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="cat-base" ref={baseRef} src={imgSrc(it.img, 960)} alt={`${it.name}: ${it.desc}`} width={it.w} height={it.h}
+                style={{ visibility: dyed ? "hidden" : "visible" }} />
+            )}
+            <canvas className="cat-dye" ref={cvRef} aria-hidden="true" style={{ display: dyed ? "block" : "none" }} />
+          </div>
+          <div className="cat-sh-nav">
+            <button className="cat-round" type="button" onClick={() => onStep(-1)} disabled={!many} aria-label="Previous design"><Arrow d="M15 5l-7 7 7 7" /></button>
+            <button className="cat-round" type="button" onClick={() => onStep(1)} disabled={!many} aria-label="Next design"><Arrow d="M9 5l7 7-7 7" /></button>
+          </div>
+        </div>
+        {it && cur && <Info key={it.id} it={it} shade={cur.shade} onShade={onShade} onClose={onClose} />}
+      </div>
+    </div>
+  );
+}

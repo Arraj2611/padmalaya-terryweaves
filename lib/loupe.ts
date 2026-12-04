@@ -3,8 +3,8 @@
 import { type Cloth, dprCap, drawCells, setup } from "./weave";
 
 // a canvas is either drawn cell by cell from a Cloth model, or shows a pre-rendered picture (w x h css px)
-type Info = { cl: Cloth; cs: number } | { img: HTMLImageElement; w: number; h: number };
-const reg = new Map<HTMLCanvasElement, Info>();
+type Info = { cl: Cloth; cs: number } | { img: HTMLImageElement | HTMLCanvasElement; w: number; h: number };
+const reg = new Map<HTMLElement, Info>();
 const ZOOM = 3.2;
 const SIZE = 156;
 let box: HTMLDivElement | null = null;
@@ -13,8 +13,8 @@ let dpr = 1;
 let hideTimer = 0;
 
 export const inspect = {
-  set: (cv: HTMLCanvasElement, info: Info) => reg.set(cv, info),
-  delete: (cv: HTMLCanvasElement) => reg.delete(cv),
+  set: (cv: HTMLElement, info: Info) => reg.set(cv, info),
+  delete: (cv: HTMLElement) => reg.delete(cv),
 };
 
 export function hideLoupe() {
@@ -33,7 +33,7 @@ export function mountLoupe(el: HTMLDivElement) {
   };
 }
 
-function show(e: PointerEvent, cv: HTMLCanvasElement, touch: boolean) {
+function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
   const st = reg.get(cv);
   if (!box || !ctx || !st) {
     hideLoupe();
@@ -49,7 +49,7 @@ function show(e: PointerEvent, cv: HTMLCanvasElement, touch: boolean) {
       hideLoupe();
       return;
     }
-    const k = st.img.naturalWidth / st.w, sw = (SIZE / ZOOM) * k;
+    const k = (st.img instanceof HTMLImageElement ? st.img.naturalWidth : st.img.width) / st.w, sw = (SIZE / ZOOM) * k;
     ctx.fillStyle = "#F4F5F9";
     ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.drawImage(st.img, px * k - sw / 2, py * k - sw / 2, sw, sw, 0, 0, SIZE, SIZE);
@@ -81,8 +81,8 @@ function place(e: PointerEvent, touch: boolean) {
   box.classList.add("on");
 }
 
-/** Wires a woven canvas to the pick glass. Returns a cleanup function. */
-export function attachLoupe(cv: HTMLCanvasElement) {
+/** Wires a woven canvas (or a picture's box) to the pick glass. Returns a cleanup function. */
+export function attachLoupe(cv: HTMLElement) {
   const move = (e: PointerEvent) => {
     if (e.pointerType === "mouse") show(e, cv, false);
   };
