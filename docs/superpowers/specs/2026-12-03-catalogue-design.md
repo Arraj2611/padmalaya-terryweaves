@@ -366,3 +366,15 @@ Master approved this design together with the demo (artifact https://claude.ai/a
    - **Card-to-sheet move:** a GSAP flyer (a FLIP of the card image) instead of View Transitions. The dye canvas loads asynchronously, so a view-transition snapshot would morph into an empty box.
    - **Dye:** WebGL1, for the widest phone support. With no WebGL, the sheet shows the render as it is; the shade chips still work and the chosen shade is still recorded in the slip.
    - **Pick glass:** the site's own `lib/loupe.ts`, widened to read the dye canvas.
+
+## 18. Jacquard unveiling, redone (4 Dec 2026)
+
+Master didn't like how the shuttle unveiling looked: "it doesn't look good". He picked the "design chart becomes cloth" option over "threads settle" and "lift and sheen".
+
+**The design**
+- The chaddar first appears as its Jacquard design chart: squares in the cloth's own colours, on a fine gold grid drawn only over the cloth, with a heavier rule every 8 squares, as on point paper.
+- As on point paper, each square is one flat colour, ground or figure: the cloth's own maroon, green, royal blue or cream, never an in-between shade. A square that is mostly ground takes the ground colour, and one that is mostly motif takes the cream. Shadow squares (folds, gaps) are left empty.
+- The squares sharpen in four quick steps (24, 12, 6, 3 px; about 0.17 s each) as the grid fades.
+- The real render then cross-fades in, and a warm gold sheen passes once over the motifs, masked to the cloth. The whole thing takes about 1.2 s.
+- The shuttle and the line-by-line weave are removed.
+- The copy beside it changes to match: "From the design chart to the cloth".

@@ -86,10 +86,11 @@ function Jacquard({ items }: { items: readonly Item[] }) {
     <div className="cat-split cat-split-chad">
       <Loom item={it} />
       <div className="cat-copy">
-        <h3 className="cat-sub cat-sub-top">Woven, pass by pass</h3>
+        <h3 className="cat-sub cat-sub-top">From the design chart to the cloth</h3>
         <p>
-          Each chaddar comes off the loom with its motif in the weave itself: flowers, diamonds and lattices on royal blue,
-          maroon or green, with SOLAPUR woven into the border and knotted tassels at both ends.
+          Every Jacquard motif starts as a squared design chart, one square for each crossing of the threads, and the loom
+          weaves it into the cloth: flowers, diamonds and lattices on royal blue, maroon or green, with SOLAPUR woven into
+          the border and knotted tassels at both ends.
         </p>
         <button className="btn cat-btn-zari" type="button" data-open="jacquard">See it large</button>
       </div>
