@@ -19,7 +19,7 @@ export default function Footer() {
                 </span>
               </a>
               <p className="foot-deva" lang="mr">पद्मालय टेरीवीव्स</p>
-              <p className="foot-tag">Manufacturers &amp; traders of Jacquard Chaddars, Terry Towels and Patta Chaddars</p>
+              <p className="foot-tag">Manufacturers &amp; traders of Terry Towels, Napkins, Bath Linen and Solapuri Chaddars</p>
             </div>
             <div>
               <h3>Write or call</h3>

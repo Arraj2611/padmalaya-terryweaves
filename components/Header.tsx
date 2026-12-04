@@ -1,15 +1,19 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
 import LotusMark from "./LotusMark";
 
+// absolute links, so they work from the catalogue page as well as the home page
 const LINKS: [string, string][] = [
-  ["#range", "Products"],
-  ["#mill", "The mill"],
-  ["#process", "Ordering"],
+  ["/#range", "Products"],
+  ["/catalogue", "Catalogue"],
+  ["/#mill", "The mill"],
+  ["/#process", "Ordering"],
 ];
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const path = usePathname();
   const ref = useRef<HTMLElement>(null);
 
   // a gold thread under the header grows as you read down the page
@@ -53,7 +57,7 @@ export default function Header() {
   return (
     <header ref={ref} className={`site-header${open ? " open" : ""}`} id="top">
       <nav className="wrap nav" aria-label="Main">
-        <a className="brand" href="#top" aria-label="Padmalaya Terryweaves, back to top" onClick={close}>
+        <a className="brand" href={path === "/" ? "#top" : "/"} aria-label={path === "/" ? "Padmalaya Terryweaves, back to top" : "Padmalaya Terryweaves, home"} onClick={close}>
           <LotusMark className="brand-mark" shineId="shine-head" />
           <span className="wordmark">
             <b>PADMALAYA</b>
@@ -76,13 +80,13 @@ export default function Header() {
         <ul className="nav-links" id="nav-links">
           {LINKS.map(([href, label], i) => (
             <li key={href} style={{ "--i": i } as CSSProperties}>
-              <a className="thread-link" href={href} onClick={close}>
+              <a className="thread-link" href={href} onClick={close} aria-current={path === href ? "page" : undefined}>
                 {label}
               </a>
             </li>
           ))}
           <li style={{ "--i": LINKS.length } as CSSProperties}>
-            <a className="btn" href="#enquiry" onClick={close}>
+            <a className="btn" href="/#enquiry" onClick={close}>
               Get a quote
             </a>
           </li>

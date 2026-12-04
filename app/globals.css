@@ -223,6 +223,7 @@ section { scroll-margin-top: 80px; }
 }
 .head h2, .pile-head h2, .enquiry h2 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.04; }
 .head p { color: var(--muted); max-width: 34em; }
+.head .head-cta { margin-top: 20px; }
 
 /* ---------- products ---------- */
 .products { padding-top: clamp(40px, 5vw, 72px); overflow-x: clip; }

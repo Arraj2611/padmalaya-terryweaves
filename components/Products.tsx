@@ -6,7 +6,7 @@ const RANGE: Product[] = [
     name: "Jacquard Chaddars",
     marathi: "जॅकार्ड चादर",
     desc: "Bedsheets with the design woven into the cloth on Jacquard looms, so the pattern can't fade, crack or peel.",
-    specs: [["Sizes", "Single, double, custom"], ["Design", "Our motifs or yours"], ["Colours", "To order"]],
+    specs: [["Sizes", "6090 · 72100"], ["Design", "Our motifs or yours"], ["Colours", "To order"]],
     quote: "Jacquard chaddars",
     label: "Jacquard chaddar sample: a diamond lattice woven as damask, with a border and loose warp ends",
   },
@@ -15,7 +15,7 @@ const RANGE: Product[] = [
     name: "Terry Towels",
     marathi: "टेरी टॉवेल",
     desc: "Our own range, woven in Solapur: solid towels with bead, pinstripe, satin or honeycomb borders, heavy hotel towels, and yarn-dyed Jacquard, velour and polka-dot designs.",
-    specs: [["Sizes", "1421 · 2754 · 3060 · 3672"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
+    specs: [["Sizes", "1421 · 1938 · 2754 · 3060 · 3672"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
     quote: "Terry towels",
     label: "Terry towel sample in the chosen design and colour"
   },
@@ -23,8 +23,8 @@ const RANGE: Product[] = [
     kind: "napkin",
     name: "Napkins",
     marathi: "नॅपकिन",
-    desc: "Small terry napkins for salons, kitchens, hotels and gifting. Plain, raised squares, embroidered, zigzag or ribbed.",
-    specs: [["Size", "1421 · 14″ × 21″"], ["Styles", "Plain, Square, Embroidered, Zigzag, Ribbed"], ["Colours", "Mixed or single shade"]],
+    desc: "Small terry napkins for salons, kitchens, hotels and gifting. Plain, raised squares, embroidered, zigzag or ribbed. Also rolled into napkin bouquets for weddings, events and gifting.",
+    specs: [["Sizes", "12″ × 18″ · 14″ × 21″ · 19″ × 32″"], ["Styles", "Plain, Square, Embroidered, Zigzag, Ribbed"], ["Colours", "Mixed or single shade"]],
     quote: "Napkins",
     label: "Terry napkin sample",
   },
@@ -51,7 +51,7 @@ const RANGE: Product[] = [
     name: "Patta Chaddars",
     marathi: "पट्टा चादर",
     desc: "Solapur's striped everyday chaddar. Hard-wearing, easy to stock and steady on repeat orders.",
-    specs: [["Stripes", "In your colourway"], ["Packing", "Retail or bulk bales"], ["Orders", "Bulk and repeat"]],
+    specs: [["Sizes", "18″ × 120″ to 15′ × 10′"], ["Packing", "Retail or bulk bales"], ["Orders", "Bulk and repeat"]],
     quote: "Patta chaddars",
     label: "Patta chaddar sample: stripes in twill, with loose warp ends",
   },
@@ -63,12 +63,17 @@ export default function Products() {
       <div className="wrap">
         <div className="head">
           <h2 id="range-title">What we weave</h2>
+          <div>
           <p>
             Every piece is made to order, in your size, weight, colours and packing.{" "}
             <span className="hint-hover">Move over a cloth</span>
             <span className="hint-touch">Tap a cloth</span> to see its weave through a pick glass, the lens buyers use to
             count threads, and try a colourway to see it re-woven.
           </p>
+          <a className="btn btn-quiet head-cta" href="/catalogue">
+            Open the catalogue
+          </a>
+          </div>
         </div>
         <ul className="range">
           {RANGE.map((p, i) => (
