@@ -150,7 +150,7 @@ export const FORBIDDEN: readonly RegExp[] = [
 ];
 
 export const chapterOf = (item: Item): Chapter => CHAPTERS.find((c) => c.id === item.kind)!;
-export const imgSrc = (base: string, w: 480 | 960) => `/catalogue/${base}-${w}.webp`;
+export const imgSrc = (base: string, w: 160 | 480 | 960) => `/catalogue/${base}-${w}.webp`;
 export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;

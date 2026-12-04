@@ -1,9 +1,9 @@
 "use client";
 // Napkin bouquets: a satin ribbon draws across and is tied in a bow, the bow unties, and the bouquets bloom up
 // one after another with a glint of light across the cellophane.
-import { useRef, type CSSProperties } from "react";
+import { useRef } from "react";
 import gsap from "gsap";
-import { imgSrc, type Item } from "@/lib/catalogue";
+import type { Item } from "@/lib/catalogue";
 import Pic from "../Pic";
 import { useUnveil } from "./useUnveil";
 
@@ -35,7 +35,12 @@ export default function Bloom({ items }: { items: readonly Item[] }) {
           .to(bow, { opacity: 0, duration: 0.2 }, "<")
           .to(bqs, {
             y: 0, scale: 1, opacity: 1, duration: 0.8, ease: "expo.out", stagger: 0.12,
-            onComplete: () => bqs.forEach((b, i) => setTimeout(() => b.classList.add("cat-shine"), i * 140)),
+            onComplete: () => bqs.forEach((b, i) => {
+              // the glint is masked by the bouquet's own picture, already loaded by now
+              const g = b.querySelector<HTMLElement>(".cat-glint"), src = b.querySelector("img")?.currentSrc;
+              if (g && src) g.style.webkitMaskImage = g.style.maskImage = `url("${src}")`;
+              setTimeout(() => b.classList.add("cat-shine"), i * 140);
+            }),
           }, "-=.25")
           .set(ribbon, { visibility: "hidden" });
       },
@@ -54,19 +59,16 @@ export default function Bloom({ items }: { items: readonly Item[] }) {
         </g>
       </svg>
       <div className="cat-bq-row">
-        {items.map((it) => {
-          const mask = `url(${imgSrc(it.img, 480)})`;
-          return (
-            <button key={it.id} className="cat-bq" type="button" data-open={it.id}>
-              <span className="cat-pic">
-                <Pic base={it.img} w={it.w} h={it.h} alt={it.alt} sizes="(max-width: 760px) 45vw, 280px" />
-                <span className="cat-glint" style={{ WebkitMaskImage: mask, maskImage: mask } as CSSProperties} />
-              </span>
-              <b>{it.name}</b>
-              <em>{it.pile}</em>
-            </button>
-          );
-        })}
+        {items.map((it) => (
+          <button key={it.id} className="cat-bq" type="button" data-open={it.id}>
+            <span className="cat-pic">
+              <Pic base={it.img} w={it.w} h={it.h} alt={it.alt} sizes="(max-width: 760px) 45vw, 280px" />
+              <span className="cat-glint" />
+            </span>
+            <b>{it.name}</b>
+            <em>{it.pile}</em>
+          </button>
+        ))}
       </div>
     </div>
   );

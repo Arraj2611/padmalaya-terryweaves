@@ -24,9 +24,9 @@ describe("catalogue data", () => {
     expect(PATTA_SIZES.map((s) => s.code)).toEqual(["18″ × 120″", "36″ × 72″", "60″ × 90″", "8′ × 10′", "10′ × 10′", "15′ × 10′"]);
   });
 
-  it("ships every image at 480 and 960", () => {
+  it("ships every image at 160, 480 and 960", () => {
     for (const it of Object.values(ITEMS))
-      for (const w of [480, 960] as const) expect(existsSync(`public${imgSrc(it.img, w)}`), `${it.img}-${w}`).toBe(true);
+      for (const w of [160, 480, 960] as const) expect(existsSync(`public${imgSrc(it.img, w)}`), `${it.img}-${w}`).toBe(true);
   });
 
   it("ships a dye map, one L per towel and two real colours for every dyeable item", () => {
