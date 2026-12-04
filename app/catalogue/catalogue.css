@@ -306,6 +306,44 @@ body:has(.cat-dock) .site-footer { padding-bottom: 64px; }
   .cat-grab { display: block; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: #C9CDDE; z-index: 2; }
 }
 
+/* ---------- the sample slip: a mill docket ---------- */
+.cat-slip .cat-panel {
+  display: flex; flex-direction: column; width: min(520px, 94vw); background: #FFFDF7;
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(38, 53, 122, .07) 31px 32px);
+}
+.cat-slip-head { padding: 22px 24px 16px; border-bottom: 2px solid var(--indigo); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: #FFFDF7; }
+.cat-slip-head h2 { font-size: 32px; line-height: 1.05; }
+.cat-slip-head p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+.cat-stamp { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 2px solid var(--madder); color: var(--madder); font-size: 12px; font-weight: 500; transform: rotate(-3deg); border-radius: 3px; }
+.cat-slip-list { list-style: none; margin: 0; padding: 8px 0; overflow-y: auto; flex: 1; }
+.cat-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 24px; border-bottom: 1px dashed #C9CDDE; background: #FFFDF7; }
+.cat-line img { width: 64px; height: 54px; object-fit: contain; }
+.cat-line b { font: 400 18px/1.15 var(--f-display); color: var(--indigo); }
+.cat-line small { display: block; font-size: 13.5px; color: var(--muted); }
+.cat-chip { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.cat-qty { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.cat-qty input, .cat-field input { height: 38px; font: 16px var(--f-body); padding: 0 8px; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink); }
+.cat-qty input { width: 90px; }
+.cat-rm { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.cat-rm:hover { background: rgba(161, 62, 53, .08); color: var(--madder); }
+.cat-slip-empty { padding: 28px 24px; color: var(--muted); }
+.cat-slip-empty b { display: block; font: 400 22px/1.2 var(--f-display); color: var(--indigo); margin-bottom: 6px; }
+.cat-slip-foot { padding: 16px 24px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; background: #FFFDF7; max-height: 62%; overflow-y: auto; }
+.cat-slip-foot > .btn { flex: 1 1 150px; }
+.cat-slip .cat-panel.is-emailing { overflow-y: auto; }
+.is-emailing .cat-slip-list { flex: none; overflow: visible; }
+.is-emailing .cat-slip-foot { max-height: none; overflow: visible; }
+.cat-slip-form { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding-top: 6px; }
+.cat-field { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.cat-field small { color: var(--muted); }
+.cat-field input[aria-invalid="true"] { border-color: var(--madder); }
+.cat-err { font-size: 12.5px; color: var(--madder); }
+.cat-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cat-slip-form .btn { grid-column: 1 / -1; }
+.cat-slip-msg { width: 100%; font-size: 13.5px; color: var(--muted); min-height: 20px; }
+@media (max-width: 900px) { .cat-slip .cat-panel { height: 86svh; width: 100%; } }
+@media (max-width: 480px) { .cat-slip-form { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- smaller screens ---------- */
 @media (max-width: 900px) {
   .cat-head, .cat-split, .cat-split-chad, .cat-pair { grid-template-columns: minmax(0, 1fr); align-items: start; }

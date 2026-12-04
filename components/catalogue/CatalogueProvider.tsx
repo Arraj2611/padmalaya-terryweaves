@@ -5,7 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ITEMS, chapterOf, shadeByName } from "@/lib/catalogue";
 import { deepLinkSearch, parseDeepLink } from "@/lib/deeplink";
 import type { SlipLine } from "@/lib/slip";
+import SampleSlip from "./SampleSlip";
 import Sheet from "./Sheet";
+import { useSlip } from "./useSlip";
 
 export type CatalogueApi = {
   openItem(id: string, from?: HTMLElement | null): void;
@@ -35,7 +37,7 @@ const here = (search: string) => `${location.pathname}${search}${location.hash}`
 
 export default function CatalogueProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
-  const [slip, setSlip] = useState<SlipLine[]>([]);
+  const { slip, addLine, removeLine, setQty } = useSlip();
   const [slipOpen, setSlipOpen] = useState(false);
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
@@ -119,18 +121,17 @@ export default function CatalogueProvider({ children }: { children: ReactNode })
     return () => removeEventListener("popstate", pop);
   }, [show, close]);
 
-  const api = useMemo<CatalogueApi>(() => ({
-    openItem, openSlip, slip,
-    addLine: (l) => setSlip((s) => [...s, l]),
-    removeLine: (i) => setSlip((s) => s.filter((_, j) => j !== i)),
-    setQty: (i, qty) => setSlip((s) => s.map((l, j) => (j === i ? { ...l, qty } : l))),
-  }), [openItem, openSlip, slip]);
+  const api = useMemo<CatalogueApi>(
+    () => ({ openItem, openSlip, slip, addLine, removeLine, setQty }),
+    [openItem, openSlip, slip, addLine, removeLine, setQty],
+  );
+  const closeSlip = useCallback(() => setSlipOpen(false), []);
 
   return (
     <Ctx.Provider value={api}>
       {children}
       <Sheet state={sheet} onShade={setShade} onStep={step} onClose={close} />
-      <span hidden data-slip-open={slipOpen ? "1" : "0"} />
+      <SampleSlip open={slipOpen} onClose={closeSlip} />
     </Ctx.Provider>
   );
 }

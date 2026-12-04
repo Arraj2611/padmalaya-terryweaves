@@ -7,7 +7,7 @@ import { Dye } from "@/lib/dye";
 import { attachLoupe, hideLoupe, inspect } from "@/lib/loupe";
 import { loadImage } from "@/lib/reveal";
 import { waLink } from "@/lib/site";
-import { describeLine, type SlipLine } from "@/lib/slip";
+import { SLIP_MAX, describeLine, type SlipLine } from "@/lib/slip";
 import { useCatalogue, type SheetState } from "./CatalogueProvider";
 import { reducedMotion } from "./unveil/useUnveil";
 
@@ -17,8 +17,7 @@ const Arrow = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={d} /></svg>
 );
 
-function Info({ it, shade, onShade, onClose }: { it: Item; shade: string | null; onShade(s: string | null): void; onClose(): void }) {
-  const { addLine } = useCatalogue();
+function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string | null; onShade(s: string | null): void; onClose(): void; onAdd(l: SlipLine): boolean }) {
   const [sizes, setSizes] = useState<number[]>([]);
   const [last, setLast] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
@@ -36,8 +35,9 @@ function Info({ it, shade, onShade, onClose }: { it: Item; shade: string | null;
   const read = last !== null && it.sizes
     ? [it.sizes[last].code, it.sizes[last].inch, it.sizes[last].cm, it.sizes[last].gsm].filter(Boolean).join(" · ")
     : it.sizes ? (it.kind === "terry" ? "Pick one or more sizes; each is woven to the GSM you need." : "Pick one or more sizes.") : it.sizesText;
+  const [full, setFull] = useState(false);
   const add = () => {
-    addLine(line);
+    if (!onAdd(line)) return setFull(true);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -77,7 +77,7 @@ function Info({ it, shade, onShade, onClose }: { it: Item; shade: string | null;
         <p className="cat-sz-read" aria-live="polite">{read}</p>
       </div>
       <div className="cat-sh-acts">
-        <button className="btn" type="button" id="cat-sh-add" onClick={add}>{added ? "Added to your slip ✓" : "Add to sample slip"}</button>
+        <button className="btn" type="button" id="cat-sh-add" onClick={add}>{full ? "Your slip is full (30 lines)" : added ? "Added to your slip ✓" : "Add to sample slip"}</button>
         <a className="btn btn-quiet" href={waLink(`Hello Padmalaya Terryweaves, I'd like a quote for: ${describeLine(line)}. (From your online catalogue.)`)} target="_blank" rel="noopener">
           Ask on WhatsApp
         </a>
@@ -88,6 +88,7 @@ function Info({ it, shade, onShade, onClose }: { it: Item; shade: string | null;
 }
 
 export default function Sheet({ state, onShade, onStep, onClose }: Props) {
+  const { slip, addLine } = useCatalogue();
   const last = useRef<SheetState | null>(null);
   if (state) last.current = state;
   const cur = state ?? last.current;
@@ -210,6 +211,30 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
     else if (dy > 90 && dy > Math.abs(dx) * 1.4) onClose();
   };
 
+  // add to the slip: the picture flies to the visible count, which then bumps
+  const onAdd = (l: SlipLine) => {
+    if (slip.length >= SLIP_MAX) return false;
+    addLine(l);
+    const counts = [...document.querySelectorAll<HTMLElement>("[data-count]")];
+    const bump = () => counts.forEach((c) => {
+      c.classList.remove("cat-bump");
+      void c.offsetWidth;
+      c.classList.add("cat-bump");
+      setTimeout(() => c.classList.remove("cat-bump"), 300);
+    });
+    const target = counts.find((c) => c.offsetParent !== null), art = artRef.current!;
+    if (!target || !it || reducedMotion()) return bump(), true;
+    const f = art.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const fl = document.createElement("img");
+    fl.src = imgSrc(it.img, 480);
+    fl.alt = "";
+    fl.className = "cat-flyer";
+    Object.assign(fl.style, { left: `${f.left + f.width * 0.3}px`, top: `${f.top + f.height * 0.3}px`, width: `${f.width * 0.4}px`, zIndex: "80" });
+    document.body.appendChild(fl);
+    gsap.to(fl, { left: t.left, top: t.top, width: 22, opacity: 0.4, duration: 0.75, ease: "power2.in", onComplete: () => (fl.remove(), bump()) });
+    return true;
+  };
+
   const many = it ? chapterOf(it).items.length > 1 : false;
   return (
     <div id="cat-sheet" className={`cat-sheet${open ? " is-open" : ""}`} role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title" aria-hidden={!open} inert={!open}>
@@ -230,7 +255,7 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
             <button className="cat-round" type="button" onClick={() => onStep(1)} disabled={!many} aria-label="Next design"><Arrow d="M9 5l7 7-7 7" /></button>
           </div>
         </div>
-        {it && cur && <Info key={it.id} it={it} shade={cur.shade} onShade={onShade} onClose={onClose} />}
+        {it && cur && <Info key={it.id} it={it} shade={cur.shade} onShade={onShade} onClose={onClose} onAdd={onAdd} />}
       </div>
     </div>
   );
