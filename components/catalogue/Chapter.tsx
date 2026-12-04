@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { PICS, type Chapter as ChapterData, type Item } from "@/lib/catalogue";
 import ItemCard from "./ItemCard";
 import Pic from "./Pic";
+import SizeScale from "./SizeScale";
+import type { ScaleKind } from "@/lib/scale";
 import Bloom from "./unveil/Bloom";
 import Fan from "./unveil/Fan";
 import Loom from "./unveil/Loom";
@@ -10,7 +12,7 @@ import Steam from "./unveil/Steam";
 import Stripes from "./unveil/Stripes";
 
 const CARD = "(max-width: 900px) 45vw, 280px";
-const scale = (kind: string, dark = false) => <div className={`cat-scale${dark ? " cat-scale-dark" : ""}`} data-kind={kind} />;
+const scale = (kind: ScaleKind) => <SizeScale kind={kind} />;
 
 function Terry({ items }: { items: readonly Item[] }) {
   return (
@@ -111,7 +113,7 @@ function Patta({ items }: { items: readonly Item[] }) {
         </div>
       </div>
       <h3 className="cat-sub">Sizes, drawn to scale</h3>
-      {scale("patta", true)}
+      {scale("patta")}
       <div className="cat-pair">
         <Pic base="chaddars" {...PICS.chaddars} sizes="(max-width: 900px) 90vw, 520px" />
         <div>

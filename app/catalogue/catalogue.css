@@ -189,6 +189,32 @@
 .cat-pair { margin-top: clamp(40px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
 .cat-pair img { width: 100%; height: auto; }
 
+/* ---------- sizes drawn to scale ---------- */
+.cat-scale { position: relative; }
+.cat-fig { overflow-x: auto; scrollbar-width: thin; }
+.cat-scale svg { display: block; height: auto; }
+.cat-scale.is-wide svg { min-width: 560px; width: 100%; }
+.cat-scale.is-tabbed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+.cat-it { cursor: pointer; }
+.cat-it:focus { outline: none; }
+.cat-it:focus-visible .cat-cloth { stroke: var(--gold); stroke-width: 3; }
+.cat-sz-tab { width: 100%; border-collapse: collapse; font-size: 15px; margin-bottom: 30px; }
+.cat-sz-tab th { font-weight: 500; font-size: 13px; color: var(--gold); text-align: left; padding: 0 10px 8px; border-bottom: 1px solid var(--line); }
+.cat-sz-tab td { padding: 11px 10px; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: baseline; }
+.cat-sz-tab td:first-child { font: 400 20px/1 var(--f-display); color: var(--indigo); white-space: nowrap; }
+.cat-sz-tab td small { display: block; font-size: 12.5px; color: var(--muted); }
+.cat-sz-tab tr { cursor: pointer; transition: background-color .2s; }
+.cat-sz-tab tbody tr.is-on { background: rgba(221, 184, 102, .18); }
+.cat-sz-tab tbody tr.is-on td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+.cat-scale-read { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin-top: 12px; min-height: 30px; font-size: 15.5px; }
+.cat-scale-read b { font: 400 22px/1 var(--f-display); color: #fff; }
+.cat-scale-read span { color: #B9C0DE; }
+@media (max-width: 900px) {
+  .cat-scale.is-tabbed { grid-template-columns: minmax(0, 1fr); }
+  .cat-sz-tab { margin-bottom: 0; }
+  .cat-sz-tab th:nth-child(4), .cat-sz-tab td:nth-child(4) { display: none; }
+}
+
 /* ---------- close ---------- */
 .cat-close { padding: clamp(64px, 8vw, 112px) 0; background: var(--cotton) var(--twill); }
 .cat-close .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
