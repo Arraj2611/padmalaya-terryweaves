@@ -2,7 +2,8 @@ import Link from "next/link";
 import { imgSrc } from "@/lib/catalogue";
 import { FIXED_KINDS } from "@/lib/catalogue-overrides";
 import { adminCatalogue } from "@/lib/admin/catalogue-admin";
-import { Notice } from "@/components/admin/ui";
+import { Notice, PageHead } from "@/components/admin/ui";
+import { IDownload, IPlus } from "@/components/admin/icons";
 import { saveChapterAction } from "../../actions";
 
 export default async function Products({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -10,20 +11,21 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const { chapters } = await adminCatalogue();
   return (
     <>
-      <div className="adm-section" style={{ marginTop: 0 }}>
-        <h1 style={{ margin: 0 }}>Products</h1>
-        <a className="adm-btn quiet" href="/api/admin/products/export">Download product list (Excel)</a>
-      </div>
-      <p className="adm-sub">
-        The designs on the <Link href="/catalogue" target="_blank">catalogue page</Link>. Changes show there within a minute of saving. The
-        home page&apos;s product rows are drawn artwork and stay as they are.
-      </p>
+      <PageHead
+        title="Products"
+        sub={<>The designs on the <Link href="/catalogue" target="_blank">catalogue page</Link>. Changes show there within a minute of saving.</>}
+      >
+        <a className="btn quiet" href="/api/admin/products/export"><IDownload size={18} /> Excel</a>
+      </PageHead>
+      <nav className="quick" aria-label="Chapters">
+        {chapters.map(({ chapter: c }) => <a key={c.id} href={`#${c.id}`} className="qchip">{c.title}</a>)}
+      </nav>
       <Notice sp={sp} />
       {chapters.map(({ chapter: c, original, entries }) => (
-        <section key={c.id} id={c.id}>
+        <section key={c.id} id={c.id} className="chap">
           <div className="adm-section">
             <h2 style={{ margin: 0 }}>{c.title} <small className="adm-muted">{entries.filter((e) => !e.hidden).length} shown</small></h2>
-            {!FIXED_KINDS.includes(c.id) && <Link className="adm-btn quiet" href={`/admin/products/new?kind=${c.id}`}>Add a design</Link>}
+            {!FIXED_KINDS.includes(c.id) && <Link className="btn quiet sm" href={`/admin/products/new?kind=${c.id}`}><IPlus size={16} /> Add a design</Link>}
           </div>
           <div className="adm-thumbs">
             {entries.map((e) => (

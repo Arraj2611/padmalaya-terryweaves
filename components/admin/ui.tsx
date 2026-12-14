@@ -1,14 +1,18 @@
 import type { Due } from "@/lib/admin/leads-model";
 
 export function DueBadge({ due, date }: { due: Due; date: string }) {
-  if (due === "none") return date ? <span className="adm-muted">{fmt(date)}</span> : <span className="adm-muted">None set</span>;
-  const label = due === "overdue" ? `Overdue, ${fmt(date)}` : due === "today" ? "Today" : fmt(date);
-  return <span className={`adm-badge ${due === "later" ? "" : due}`}>{label}</span>;
+  if (due === "none") return date ? <span className="dchip">{fmt(date)}</span> : <span className="dchip quiet">No date</span>;
+  const label = due === "overdue" ? `Overdue · ${fmt(date)}` : due === "today" ? "Today" : fmt(date);
+  return <span className={`dchip ${due}`}>{label}</span>;
 }
 
+const STAGE_CLS: Record<string, string> = {
+  "New lead": "s-new", Contacted: "s-contacted", "Requirement captured": "s-req", "Sample sent": "s-sample",
+  "Quotation sent": "s-quote", Negotiation: "s-neg", Won: "s-won", Lost: "s-lost",
+};
 export function StageBadge({ stage }: { stage: string }) {
-  const cls = stage === "Won" ? "won" : stage === "Lost" ? "lost" : "";
-  return <span className={`adm-badge ${cls}`}>{stage || "New lead"}</span>;
+  const s = stage || "New lead";
+  return <span className={`stg ${STAGE_CLS[s] || ""}`}><i />{s}</span>;
 }
 
 /** 2026-12-14 → 14 Dec; adds the year when it isn't this year's. */
@@ -29,5 +33,17 @@ export function fmtTime(iso: string) {
 export function Notice({ sp }: { sp: Record<string, string | undefined> }) {
   const msg =
     sp.saved ? "Saved." : sp.logged ? "Logged." : sp.deleted ? "Deleted." : sp.reset ? "Put back to the original." : sp.gone ? "That record no longer exists." : null;
-  return msg ? <p className="adm-ok">{msg}</p> : null;
+  return msg ? <p className="adm-ok" role="status">{msg}</p> : null;
+}
+
+export function PageHead({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="phead">
+      <div>
+        <h1>{title}</h1>
+        {sub && <p className="phead-sub">{sub}</p>}
+      </div>
+      {children && <div className="phead-acts">{children}</div>}
+    </div>
+  );
 }

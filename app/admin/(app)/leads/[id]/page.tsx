@@ -4,6 +4,8 @@ import { getLead } from "@/lib/admin/leads";
 import { CHANNELS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
 import LeadForm from "@/components/admin/LeadForm";
 import { DueBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
+import Avatar from "@/components/admin/Avatar";
+import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
 import { deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction } from "../../../actions";
 
 /** "Subject: …" on the draft's first line becomes the mail's subject. */
@@ -29,29 +31,46 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     : null;
   const plus3 = new Date(Date.parse(today) + 3 * 864e5).toISOString().slice(0, 10);
 
+  const name = l.company || l.contact || "(no name)";
   return (
     <>
-      <p><Link href="/admin/leads">← Leads</Link></p>
-      <h1>{l.company || l.contact}</h1>
-      <p className="adm-sub">
-        {[l.contact, l.role, l.city, l.segment].filter(Boolean).join(" · ")} <StageBadge stage={l.stage} />{" "}
-        {l.grade && <span className="adm-badge">Grade {l.grade}</span>}
-      </p>
+      <Link href="/admin/leads" className="backlink"><IBack size={18} /> Leads</Link>
+      <section className="lhero">
+        <Avatar name={name} size={60} />
+        <div className="lhero-txt">
+          <h1>{name}</h1>
+          <p>{[l.company ? l.contact : "", l.role, l.city].filter(Boolean).join(" · ")}</p>
+          <div className="lhero-tags">
+            <StageBadge stage={l.stage} />
+            <DueBadge due={dueState(l, today)} date={l.nextFollowUp} />
+            {l.grade && <span className={`gpill g-${l.grade}`}>Grade {l.grade}</span>}
+            {l.segment && <span className="dchip quiet">{l.segment}</span>}
+          </div>
+        </div>
+      </section>
       <Notice sp={sp} />
-      {l.flag && <p className="adm-flag"><b>Check before acting:</b> {l.flag}</p>}
-      {l.whatsappOk === "No" && <p className="adm-flag">This contact said no to WhatsApp.</p>}
-      <div className="adm-acts">
-        {waDraft && <a className="adm-btn wa" href={waDraft} target="_blank" rel="noopener noreferrer">WhatsApp with draft</a>}
-        {wa && <a className={`adm-btn ${waDraft ? "quiet" : "wa"}`} href={wa} target="_blank" rel="noopener noreferrer">Open WhatsApp chat</a>}
-        {l.mobile && <a className="adm-btn quiet" href={`tel:${l.mobile.replace(/[^\d+]/g, "")}`}>Call {l.mobile}</a>}
-        {mailto && <a className="adm-btn quiet" href={mailto}>{mail ? "Email with draft" : "Email"}</a>}
+      {l.flag && <p className="adm-flag"><IAlert size={18} /> <span><b>Check before acting:</b> {l.flag}</span></p>}
+      {l.whatsappOk === "No" && <p className="adm-flag"><IAlert size={18} /> <span>This contact said no to WhatsApp.</span></p>}
+
+      <div className="acts3">
+        {wa ? (
+          <a className="act wa" href={waDraft || wa} target="_blank" rel="noopener noreferrer">
+            <IWhatsApp size={24} /><b>WhatsApp</b><small>{waDraft ? "Draft filled in" : "Open chat"}</small>
+          </a>
+        ) : <span className="act off"><IWhatsApp size={24} /><b>WhatsApp</b><small>{canWa ? "No number" : "Said no"}</small></span>}
+        {l.mobile ? (
+          <a className="act call" href={`tel:${l.mobile.replace(/[^\d+]/g, "")}`}><IPhone size={24} /><b>Call</b><small>{l.mobile}</small></a>
+        ) : <span className="act off"><IPhone size={24} /><b>Call</b><small>No number</small></span>}
+        {mailto ? (
+          <a className="act mail" href={mailto}><IMail size={24} /><b>Email</b><small>{mail ? "Draft filled in" : "New mail"}</small></a>
+        ) : <span className="act off"><IMail size={24} /><b>Email</b><small>No address</small></span>}
       </div>
-      <p className="adm-muted">These buttons only open WhatsApp, your phone or your mail app with the text filled in. Nothing is sent until you send it there.</p>
+      {waDraft && wa && <p className="hint">Want an empty chat instead? <a href={wa} target="_blank" rel="noopener noreferrer">Open WhatsApp without the draft</a>. Nothing sends until you press send there.</p>}
 
       <div className="adm-two">
         <div>
-          <section className="adm-card" id="activity">
-            <h2>Log a contact</h2>
+          <section className="panel" id="activity">
+            <div className="panel-h"><h2>Log a contact</h2></div>
             <form action={logActivityAction} className="adm-form">
               <input type="hidden" name="id" value={l.id} />
               <label>How
@@ -65,63 +84,71 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </label>
               <label>Next follow-up<input type="date" name="next" defaultValue={l.nextFollowUp > today ? l.nextFollowUp : plus3} /></label>
               <label className="wide">What happened<textarea name="text" rows={3} placeholder="Sent catalogue, asked for 400 GSM samples…" /></label>
-              <div className="wide"><button className="adm-btn" type="submit">Log it</button></div>
+              <div className="wide"><button className="btn" type="submit">Log it</button></div>
             </form>
           </section>
-          <section className="adm-card" style={{ marginTop: 14 }}>
-            <h2>History</h2>
+          <section className="panel" style={{ marginTop: 14 }}>
+            <div className="panel-h"><h2>History</h2></div>
             {l.activity.length ? (
-              <ul className="adm-timeline">
-                {[...l.activity].reverse().map((a) => (
-                  <li key={a.id}>
-                    <small className="adm-muted">{fmtTime(a.at)} · {a.channel} · {a.by.split("@")[0]}</small>{" "}
-                    <form action={deleteActivityAction}>
-                      <input type="hidden" name="id" value={l.id} />
-                      <input type="hidden" name="activity" value={a.id} />
-                      <button className="adm-link-btn" type="submit">remove</button>
-                    </form>
-                    {a.text && <p>{a.text}</p>}
-                  </li>
-                ))}
+              <ul className="feed">
+                {[...l.activity].reverse().map((a) => {
+                  const Ic = CHANNEL_ICON[a.channel] || INote;
+                  return (
+                    <li key={a.id}>
+                      <span className={`feed-ic c-${a.channel.replace(/\s/g, "")}`}><Ic size={16} /></span>
+                      <span className="feed-txt">
+                        <b>{a.channel} <small>· {a.by.split("@")[0]}</small></b>
+                        {a.text && <span className="pre">{a.text}</span>}
+                      </span>
+                      <span className="feed-side">
+                        <time>{fmtTime(a.at)}</time>
+                        <form action={deleteActivityAction}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <input type="hidden" name="activity" value={a.id} />
+                          <button className="adm-link-btn" type="submit">Remove</button>
+                        </form>
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
-              <p className="adm-empty">Nothing logged yet.</p>
+              <p className="empty">Nothing logged yet.</p>
             )}
           </section>
         </div>
-        <aside className="adm-card">
-          <h2>At a glance</h2>
-          <ul className="adm-list">
-            <li><span>Next follow-up</span><DueBadge due={dueState(l, today)} date={l.nextFollowUp} /></li>
-            <li><span>Last contact</span><span>{l.lastContact ? `${fmt(l.lastContact)}${l.lastContactBy ? `, ${l.lastContactBy}` : ""}` : "Not yet"}</span></li>
-            {l.products && <li><span>Interested in</span><span>{l.products}</span></li>}
-            {l.gsmSize && <li><span>GSM or size</span><span>{l.gsmSize}</span></li>}
-            {l.monthlyVolume && <li><span>Monthly volume</span><span>{l.monthlyVolume}</span></li>}
-            {l.value && <li><span>Expected value</span><span>Rs {l.value}</span></li>}
-            {l.mobile && <li><span>Mobile</span><span>{l.mobile}</span></li>}
-            {l.email && <li><span>Email</span><span style={{ wordBreak: "break-all" }}>{l.email}</span></li>}
-            {l.source && <li><span>Source</span><span>{l.source}</span></li>}
-          </ul>
-          {l.notes && <><h2 style={{ marginTop: 14 }}>Notes</h2><div className="adm-pre">{l.notes}</div></>}
-          {l.whatsappDraft && <><h2 style={{ marginTop: 14 }}>WhatsApp draft</h2><div className="adm-pre">{l.whatsappDraft}</div></>}
-          {l.emailDraft && <><h2 style={{ marginTop: 14 }}>Email draft</h2><div className="adm-pre">{l.emailDraft}</div></>}
+        <aside className="panel">
+          <div className="panel-h"><h2>At a glance</h2></div>
+          <dl className="facts">
+            <div><dt>Last contact</dt><dd>{l.lastContact ? `${fmt(l.lastContact)}${l.lastContactBy ? `, ${l.lastContactBy}` : ""}` : "Not yet"}</dd></div>
+            {l.products && <div><dt>Interested in</dt><dd>{l.products}</dd></div>}
+            {l.gsmSize && <div><dt>GSM or size</dt><dd>{l.gsmSize}</dd></div>}
+            {l.monthlyVolume && <div><dt>Monthly volume</dt><dd>{l.monthlyVolume}</dd></div>}
+            {l.value && <div><dt>Expected value</dt><dd>Rs {l.value}</dd></div>}
+            {l.mobile && <div><dt>Mobile</dt><dd>{l.mobile}</dd></div>}
+            {l.email && <div><dt>Email</dt><dd className="brk">{l.email}</dd></div>}
+            {l.source && <div><dt>Source</dt><dd>{l.source}</dd></div>}
+          </dl>
+          {l.notes && <><h3 className="sub-h">Notes</h3><div className="adm-pre">{l.notes}</div></>}
+          {l.whatsappDraft && <><h3 className="sub-h">WhatsApp draft</h3><div className="adm-pre">{l.whatsappDraft}</div></>}
+          {l.emailDraft && <><h3 className="sub-h">Email draft</h3><div className="adm-pre">{l.emailDraft}</div></>}
         </aside>
       </div>
 
-      <details className="adm-card" style={{ marginTop: 14 }} open={!!sp.edit}>
+      <details className="panel fold" style={{ marginTop: 14 }} open={!!sp.edit}>
         <summary>Edit all details</summary>
         <div style={{ marginTop: 14 }}><LeadForm lead={l} action={saveLeadAction} submit="Save changes" /></div>
       </details>
 
-      <details className="adm-card" style={{ marginTop: 14 }} open={!!sp.confirm}>
+      <details className="panel fold" style={{ marginTop: 14 }} open={!!sp.confirm}>
         <summary>Delete this lead</summary>
         <form action={deleteLeadAction} className="adm-acts">
           <input type="hidden" name="id" value={l.id} />
-          <label className="adm-muted">Type delete to confirm <input name="confirm" autoComplete="off" /></label>
-          <button className="adm-btn danger" type="submit">Delete for good</button>
+          <label className="muted">Type delete to confirm <input name="confirm" autoComplete="off" /></label>
+          <button className="btn danger" type="submit">Delete for good</button>
         </form>
       </details>
-      <p className="adm-muted" style={{ marginTop: 14 }}>Added {fmtTime(l.createdAt)}, last changed {fmtTime(l.updatedAt)}.</p>
+      <p className="hint" style={{ marginTop: 14 }}>Added {fmtTime(l.createdAt)}, last changed {fmtTime(l.updatedAt)}.</p>
     </>
   );
 }
