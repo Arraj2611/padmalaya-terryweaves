@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAdmin } from "@/lib/admin/auth";
 import { listLeads } from "@/lib/admin/leads";
-import { GRADES, SEGMENTS, STAGES, dueState, todayIST, type Lead } from "@/lib/admin/leads-model";
+import { GRADES, SEGMENTS, STAGES, dueState, hotFirst, isHot, todayIST, type Lead } from "@/lib/admin/leads-model";
 import LeadRow from "@/components/admin/LeadRow";
 import { CHANNEL_ICON, IAlert, ICal, IClock, IDownload, IFlame, IInbox, ITrophy, IUpload, IPlus, INote } from "@/components/admin/icons";
 import { StageBadge, fmtTime } from "@/components/admin/ui";
@@ -20,12 +20,13 @@ export default async function Dashboard() {
   const overdue = withDue.filter((x) => x.due === "overdue");
   const dueToday = withDue.filter((x) => x.due === "today");
   const in7 = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
-  const week = withDue.filter((x) => (x.due === "soon" || x.due === "later") && x.l.nextFollowUp <= in7).sort((a, b) => a.l.nextFollowUp.localeCompare(b.l.nextFollowUp));
+  const week = withDue.filter((x) => (x.due === "soon" || x.due === "later") && x.l.nextFollowUp <= in7).sort((a, b) => hotFirst(a.l, b.l) || a.l.nextFollowUp.localeCompare(b.l.nextFollowUp));
   const open = leads.filter((l) => l.stage !== "Won" && l.stage !== "Lost");
   const noFollowUp = open.filter((l) => !l.nextFollowUp);
   const won = leads.filter((l) => l.stage === "Won").length;
   const flagged = open.filter((l) => l.flag).length;
-  const waiting = [...overdue, ...dueToday];
+  const waiting = [...overdue, ...dueToday].sort((a, b) => hotFirst(a.l, b.l));
+  const hot = open.filter(isHot).length;
 
   const count = (key: keyof Lead, v: string) => leads.filter((l) => (l[key] || "") === v).length;
   const max = Math.max(1, ...STAGES.map((s) => count("stage", s)));
@@ -145,6 +146,9 @@ export default async function Dashboard() {
             })}
           </div>
           <div className="grades">
+            {hot ? (
+              <Link href="/admin/leads?hot=1" className="grade g-hot"><b>{hot}</b><span>Hot (ticked)</span></Link>
+            ) : null}
             {GRADES.map((g) => (
               <Link key={g} href={`/admin/leads?grade=${g}`} className={`grade g-${g}`}><b>{count("grade", g)}</b><span>Grade {g}</span></Link>
             ))}

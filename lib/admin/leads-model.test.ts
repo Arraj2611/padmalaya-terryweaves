@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueState, isoDate, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, waTo } from "./leads-model";
+import { dueState, hotFirst, hotValue, isHot, isoDate, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, waTo } from "./leads-model";
 
 describe("lead helpers", () => {
   it("reads dates the way the sheet writes them", () => {
@@ -63,5 +63,22 @@ describe("CSV", () => {
     const { inputs } = rowsToInputs(parseCsv(csv));
     expect(inputs[0].contact).toBe("Ravi");
     expect(inputs[0].notes).toBe('Line one\nsaid "yes"');
+  });
+});
+
+describe("hot leads", () => {
+  it("reads a tick, yes or hot as Yes and anything else as blank", () => {
+    expect(hotValue("Yes")).toBe("Yes");
+    expect(hotValue("✓")).toBe("Yes");
+    expect(hotValue("hot")).toBe("Yes");
+    expect(hotValue("")).toBe("");
+    expect(hotValue("maybe")).toBe("");
+  });
+  it("imports the Hot column and sorts hot leads first", () => {
+    const { inputs } = rowsToInputs([["Company", "Mobile", "Hot"], ["Cold Co", "9840000001", ""], ["Warm Co", "9840000002", "Yes"]]);
+    const leads = inputs.map((i) => newLead(i));
+    expect(leads.map((l) => l.hot)).toEqual(["", "Yes"]);
+    expect([...leads].sort(hotFirst).map((l) => l.company)).toEqual(["Warm Co", "Cold Co"]);
+    expect(isHot({ hot: undefined })).toBe(false);
   });
 });

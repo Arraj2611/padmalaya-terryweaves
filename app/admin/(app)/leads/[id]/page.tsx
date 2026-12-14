@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getLead } from "@/lib/admin/leads";
 import { CHANNELS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
 import LeadForm from "@/components/admin/LeadForm";
-import { DueBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
+import { DueBadge, HotBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
 import Avatar from "@/components/admin/Avatar";
 import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
 import { deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction } from "../../../actions";
@@ -41,6 +41,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <h1>{name}</h1>
           <p>{[l.company ? l.contact : "", l.role, l.city].filter(Boolean).join(" · ")}</p>
           <div className="lhero-tags">
+            <HotBadge l={l} />
             <StageBadge stage={l.stage} />
             <DueBadge due={dueState(l, today)} date={l.nextFollowUp} />
             {l.grade && <span className={`gpill g-${l.grade}`}>Grade {l.grade}</span>}

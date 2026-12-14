@@ -19,10 +19,10 @@ export async function GET(req: Request) {
 
   const due = all.filter((l) => { const d = dueState(l, today); return d === "overdue" || d === "today" || ((d === "soon" || d === "later") && l.nextFollowUp <= in7); });
   const followUps: Cell[][] = [
-    ["When", "Follow-up date", "Company", "Contact", "Mobile", "Email", "Stage", "Grade", "Last contact", "Check before acting", "Notes"],
+    ["When", "Follow-up date", "Company", "Contact", "Mobile", "Email", "Stage", "Grade", "Hot", "Last contact", "Check before acting", "Notes"],
     ...due.map((l) => {
       const d = dueState(l, today);
-      return [d === "overdue" ? "Overdue" : d === "today" ? "Today" : "This week", l.nextFollowUp, l.company, l.contact, l.mobile, l.email, l.stage, l.grade, l.lastContact, l.flag, l.notes];
+      return [d === "overdue" ? "Overdue" : d === "today" ? "Today" : "This week", l.nextFollowUp, l.company, l.contact, l.mobile, l.email, l.stage, l.grade, l.hot || "", l.lastContact, l.flag, l.notes];
     }),
   ];
 
@@ -33,6 +33,7 @@ export async function GET(req: Request) {
     [],
     ["Total leads", all.length],
     ["Open leads", open.length],
+    ["Hot leads (ticked cards)", open.filter((l) => l.hot === "Yes").length],
     ["Overdue follow-ups", all.filter((l) => dueState(l, today) === "overdue").length],
     ["Due today", all.filter((l) => dueState(l, today) === "today").length],
     ["Open with no follow-up date", open.filter((l) => !l.nextFollowUp).length],
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
   return xlsxResponse(
     xlsx([
       { name: "Summary", rows: summary, widths: [30, 18], header: false },
-      { name: "Follow-ups due", rows: followUps, widths: [11, 14, 30, 22, 16, 28, 18, 7, 13, 40, 50] },
+      { name: "Follow-ups due", rows: followUps, widths: [11, 14, 30, 22, 16, 28, 18, 7, 6, 13, 40, 50] },
       leadsSheet(all, "All leads", today),
       { name: "Contact history", rows: history, widths: [17, 30, 22, 11, 60, 26] },
     ]),

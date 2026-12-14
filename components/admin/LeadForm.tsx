@@ -9,7 +9,7 @@ const TEXT: [F, string, string?][] = [
   ["tags", "Tags", "comma separated"],
 ];
 const SELECT: [F, string, readonly string[]][] = [
-  ["segment", "Segment", SEGMENTS], ["grade", "Grade", GRADES], ["stage", "Stage", STAGES], ["whatsappOk", "OK to WhatsApp?", WHATSAPP_OK],
+  ["segment", "Segment", SEGMENTS], ["grade", "Grade", GRADES], ["hot", "Hot lead (ticked card)", ["Yes"]], ["stage", "Stage", STAGES], ["whatsappOk", "OK to WhatsApp?", WHATSAPP_OK],
 ];
 const AREA: [F, string][] = [
   ["flag", "Check before acting (shown highlighted)"], ["notes", "Notes"], ["whatsappDraft", "WhatsApp draft"], ["emailDraft", "Email draft (start with a Subject: line)"],

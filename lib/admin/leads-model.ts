@@ -26,6 +26,7 @@ export type Lead = {
   gsmSize: string;
   monthlyVolume: string;
   grade: string;
+  hot?: string; // "Yes" when the visiting card carries a hand-drawn tick; such leads sort first
   stage: string;
   lastContact: string; // YYYY-MM-DD
   lastContactBy: string;
@@ -50,7 +51,7 @@ export const EMPTY_LEADS: LeadsDoc = { v: 1, leads: [] };
 export const FIELDS: readonly (readonly [keyof Lead, string])[] = [
   ["company", "Company"], ["contact", "Contact name"], ["role", "Role"], ["city", "City"], ["segment", "Segment"],
   ["mobile", "Mobile"], ["email", "Email"], ["whatsappOk", "WhatsApp OK?"], ["products", "Products of interest"],
-  ["gsmSize", "GSM / size"], ["monthlyVolume", "Monthly volume (pcs)"], ["value", "Expected value (Rs)"], ["grade", "Grade"],
+  ["gsmSize", "GSM / size"], ["monthlyVolume", "Monthly volume (pcs)"], ["value", "Expected value (Rs)"], ["grade", "Grade"], ["hot", "Hot"],
   ["stage", "Stage"], ["lastContact", "Last contact date"], ["lastContactBy", "Last contact by"],
   ["nextFollowUp", "Next follow-up date"], ["mailRound", "Mail round sent"], ["source", "Lead source"], ["tags", "Tags"],
   ["flag", "Check before acting"], ["notes", "Notes"], ["whatsappDraft", "WhatsApp draft"], ["emailDraft", "Email draft"],
@@ -84,13 +85,22 @@ export function phone(v: unknown): string {
   return s.slice(0, 40);
 }
 
+/** "Yes" for yes, true, 1, hot, a tick mark or similar; "" otherwise. */
+export function hotValue(v: unknown): string {
+  const s = String(v ?? "").trim().toLowerCase();
+  return /^(yes|y|true|1|hot|✓|✔|☑|tick|ticked)$/.test(s) ? "Yes" : "";
+}
+export const isHot = (l: Pick<Lead, "hot">) => l.hot === "Yes";
+/** Hot leads first; keeps the existing order otherwise (Array.sort is stable). */
+export const hotFirst = (a: Pick<Lead, "hot">, b: Pick<Lead, "hot">) => Number(isHot(b)) - Number(isHot(a));
+
 export const DATE_FIELDS = new Set<keyof Lead>(["lastContact", "nextFollowUp"]);
 
 export function applyInput(l: Lead, input: LeadInput) {
   for (const [k] of FIELDS) {
     if (!(k in input)) continue;
     const raw = input[k];
-    (l as Record<string, unknown>)[k] = DATE_FIELDS.has(k) ? isoDate(raw) : k === "mobile" ? phone(raw) : clean(k, raw);
+    (l as Record<string, unknown>)[k] = DATE_FIELDS.has(k) ? isoDate(raw) : k === "mobile" ? phone(raw) : k === "hot" ? hotValue(raw) : clean(k, raw);
   }
 }
 
@@ -98,7 +108,7 @@ export function newLead(input: LeadInput, now = new Date()): Lead {
   const l: Lead = {
     id: crypto.randomUUID().slice(0, 8),
     company: "", contact: "", role: "", city: "", segment: "Other", mobile: "", email: "", whatsappOk: "Ask",
-    products: "", gsmSize: "", monthlyVolume: "", grade: "", stage: "New lead", lastContact: "", lastContactBy: "",
+    products: "", gsmSize: "", monthlyVolume: "", grade: "", hot: "", stage: "New lead", lastContact: "", lastContactBy: "",
     nextFollowUp: "", mailRound: "0", source: "", tags: "", flag: "", notes: "", whatsappDraft: "", emailDraft: "", value: "",
     createdAt: now.toISOString(), updatedAt: now.toISOString(), activity: [],
   };
@@ -165,7 +175,7 @@ const norm = (h: string) => h.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a
 const ALIASES: Record<string, keyof Lead> = {
   "company name": "company", "first name": "contact", "contact": "contact", "name": "contact", "mobile": "mobile",
   "phone": "mobile", "whatsapp opt in": "whatsappOk", "whatsapp ok": "whatsappOk", "next follow up": "nextFollowUp",
-  "next follow up date": "nextFollowUp", "fair notes": "notes", "notes": "notes", "lead grade": "grade",
+  "next follow up date": "nextFollowUp", "fair notes": "notes", "notes": "notes", "lead grade": "grade", "hot lead": "hot", "hot": "hot",
   "first whatsapp": "whatsappDraft", "whatsapp draft": "whatsappDraft", "lead source": "source", "source": "source",
   "check before sending": "flag", "check before acting": "flag", "gsm": "gsmSize", "amount": "value",
 };

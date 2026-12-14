@@ -1,6 +1,6 @@
 import "server-only";
 import { readJson, update } from "./store";
-import { EMPTY_LEADS, applyInput, newLead, sameLead, todayIST, type Activity, type Lead, type LeadInput, type LeadsDoc } from "./leads-model";
+import { EMPTY_LEADS, applyInput, hotValue, isHot, newLead, sameLead, todayIST, type Activity, type Lead, type LeadInput, type LeadsDoc } from "./leads-model";
 
 const PATH = "crm/leads.json";
 
@@ -87,7 +87,12 @@ export async function importLeads(inputs: LeadInput[], by: string, source: strin
       if (match) {
         const fill: LeadInput = {};
         for (const [k, v] of Object.entries(input) as [keyof LeadInput, string][]) {
-          if (v && !String(match[k] ?? "").trim()) fill[k] = v;
+          const have = String(match[k] ?? "").trim();
+          if (v && !have) fill[k] = v;
+          // New notes from a second card or a later import are added below the old ones, never lost.
+          else if (k === "notes" && v && !have.includes(v.trim())) fill.notes = `${have}\n${v.trim()}`;
+          // A tick on a later card makes an existing lead Hot.
+          else if (k === "hot" && hotValue(v) === "Yes" && !isHot(match)) fill.hot = "Yes";
         }
         if (Object.keys(fill).length) {
           applyInput(match, fill);

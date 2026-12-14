@@ -4,11 +4,12 @@ import { GRADES, SEGMENTS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/
 import { filterFrom, filterLeads, filterQuery } from "@/lib/admin/lead-filter";
 import Avatar from "@/components/admin/Avatar";
 import { IDownload, IFilter, IPhone, IPlus, ISearch, IUpload, IWhatsApp } from "@/components/admin/icons";
-import { DueBadge, Notice, PageHead, StageBadge } from "@/components/admin/ui";
+import { DueBadge, HotBadge, Notice, PageHead, StageBadge } from "@/components/admin/ui";
 
 type SP = Record<string, string | undefined>;
 
 const QUICK: { label: string; key: string; value: string }[] = [
+  { label: "Hot", key: "hot", value: "1" },
   { label: "Overdue", key: "due", value: "overdue" },
   { label: "Today", key: "due", value: "today" },
   { label: "This week", key: "due", value: "week" },
@@ -50,12 +51,12 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
       <form className="search" method="get" role="search">
         <ISearch size={18} />
         <input name="q" defaultValue={sp.q} placeholder="Search company, person, city, phone" aria-label="Search leads" />
-        {Object.entries(sp).map(([k, v]) => (k !== "q" && v && ["stage", "segment", "grade", "due", "flag"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+        {Object.entries(sp).map(([k, v]) => (k !== "q" && v && ["stage", "segment", "grade", "due", "flag", "hot"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       </form>
 
       <div className="quick" role="list">
         {QUICK.map((c) => (
-          <Link key={c.label} role="listitem" href={quickHref(c.key, c.value)} className={`qchip ${sp[c.key] === c.value ? "on" : ""}`}>{c.label}</Link>
+          <Link key={c.label} role="listitem" href={quickHref(c.key, c.value)} className={`qchip ${c.key === "hot" ? "qhot" : ""} ${sp[c.key] === c.value ? "on" : ""}`}>{c.label}</Link>
         ))}
         {filtered && <Link href="/admin/leads" className="qchip clear">Clear</Link>}
       </div>
@@ -66,6 +67,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
           {sp.q && <input type="hidden" name="q" value={sp.q} />}
           {sp.due && <input type="hidden" name="due" value={sp.due} />}
           {sp.flag && <input type="hidden" name="flag" value={sp.flag} />}
+          {sp.hot && <input type="hidden" name="hot" value={sp.hot} />}
           <label>Stage
             <select name="stage" defaultValue={sp.stage || ""}>
               <option value="">Any</option><option value="open">All open</option>
@@ -98,6 +100,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
                       <b>{name}</b>
                       <small>{[l.company ? l.contact : "", l.city].filter(Boolean).join(" · ")}</small>
                       <span className="lcard-meta">
+                        <HotBadge l={l} />
                         <StageBadge stage={l.stage} />
                         <DueBadge due={dueState(l, today)} date={l.nextFollowUp} />
                         {l.grade && <span className={`gpill g-${l.grade}`}>{l.grade}</span>}
@@ -130,7 +133,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
                           <span><b>{name}</b><small>{[l.company ? l.contact : "", l.city].filter(Boolean).join(" · ")}</small></span>
                         </Link>
                       </td>
-                      <td><StageBadge stage={l.stage} /></td>
+                      <td><HotBadge l={l} /><StageBadge stage={l.stage} /></td>
                       <td><DueBadge due={dueState(l, today)} date={l.nextFollowUp} /></td>
                       <td className="muted">{l.segment}</td>
                       <td>{l.grade && <span className={`gpill g-${l.grade}`}>{l.grade}</span>}</td>

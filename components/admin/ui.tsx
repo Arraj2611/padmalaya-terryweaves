@@ -1,9 +1,15 @@
-import type { Due } from "@/lib/admin/leads-model";
+import { isHot, type Due, type Lead } from "@/lib/admin/leads-model";
+import { IFlame } from "./icons";
 
 export function DueBadge({ due, date }: { due: Due; date: string }) {
   if (due === "none") return date ? <span className="dchip">{fmt(date)}</span> : <span className="dchip quiet">No date</span>;
   const label = due === "overdue" ? `Overdue · ${fmt(date)}` : due === "today" ? "Today" : fmt(date);
   return <span className={`dchip ${due}`}>{label}</span>;
+}
+
+/** Shown when the visiting card had a hand-drawn tick. */
+export function HotBadge({ l }: { l: Pick<Lead, "hot"> }) {
+  return isHot(l) ? <span className="hotpill" title="Ticked on the visiting card"><IFlame size={13} />Hot</span> : null;
 }
 
 const STAGE_CLS: Record<string, string> = {
