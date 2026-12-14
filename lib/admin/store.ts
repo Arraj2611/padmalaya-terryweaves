@@ -5,7 +5,7 @@ import "server-only";
 // Local development without a Blob token uses .data/ on disk instead (never on Vercel).
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
 
 export type Doc<T> = { data: T; etag: string | null };
 
@@ -39,9 +39,15 @@ export async function readJson<T>(p: string, fallback: T): Promise<Doc<T>> {
     }
   }
   if (!storeConfigured()) throw new StoreMissing();
+  // The ETag for a conditional write comes from the Blob API (head), not from the download response:
+  // the download can come back compressed with a different ETag, which made every save of a large
+  // document fail with "ETag mismatch". head() runs first, so the content read is never older than
+  // the ETag; if someone saves in between, our write is refused and update() retries.
+  const meta = await head(p).catch((e) => (e instanceof BlobNotFoundError ? null : Promise.reject(e)));
+  if (!meta) return { data: fallback, etag: null };
   const r = await get(p, { access: "private", useCache: false });
   if (!r || r.statusCode !== 200 || !r.stream) return { data: fallback, etag: null };
-  return { data: JSON.parse(await streamText(r.stream)) as T, etag: r.blob.etag };
+  return { data: JSON.parse(await streamText(r.stream)) as T, etag: meta.etag || r.blob.etag.replace(/^W\//, "") };
 }
 
 async function writeJson<T>(p: string, data: T, etag: string | null) {
@@ -73,6 +79,8 @@ export async function update<T, R = void>(p: string, fallback: T, change: (data:
     } catch (err) {
       const clash = err instanceof BlobPreconditionFailedError || (err instanceof Error && /already exists|precondition/i.test(err.message));
       if (!clash || attempt >= 3) throw err;
+      console.warn(`store: save of ${p} clashed (attempt ${attempt + 1}), retrying`);
+      await new Promise((r) => setTimeout(r, 150 * (attempt + 1) + Math.random() * 150));
     }
   }
 }

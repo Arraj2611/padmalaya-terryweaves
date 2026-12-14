@@ -114,9 +114,14 @@ export async function importAction(_prev: ImportState, fd: FormData): Promise<Im
   const { inputs, unknown } = rowsToInputs(parseCsv(await f.text()));
   if (!inputs.length) return { error: "No rows with a company, contact or mobile were found. Is the first row the headings?" };
   const source = s(fd, "source").trim().slice(0, 80) || f.name.replace(/\.csv$/i, "");
-  const done = await importLeads(inputs, me.email, source);
-  revalidatePath("/admin", "layout");
-  return { done, unknown };
+  try {
+    const done = await importLeads(inputs, me.email, source);
+    revalidatePath("/admin", "layout");
+    return { done, unknown };
+  } catch (err) {
+    console.error("import failed", err);
+    return { error: "The import didn't save, so nothing changed. Try again in a minute; importing the same file twice never makes duplicates." };
+  }
 }
 
 /* ---------- products ---------- */
