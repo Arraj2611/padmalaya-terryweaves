@@ -4,6 +4,7 @@ import ItemCard from "./ItemCard";
 import Pic from "./Pic";
 import SizeScale from "./SizeScale";
 import type { ScaleKind } from "@/lib/scale";
+import { countWord } from "@/lib/catalogue-overrides";
 import Bloom from "./unveil/Bloom";
 import Fan from "./unveil/Fan";
 import Loom from "./unveil/Loom";
@@ -18,7 +19,7 @@ function Terry({ items }: { items: readonly Item[] }) {
   return (
     <>
       <Stack items={items} />
-      <h3 className="cat-sub">All eleven designs</h3>
+      <h3 className="cat-sub">All {countWord(items.length)} designs</h3>
       <p className="cat-sub-note">Tap a design to see it large, try it in another shade, and add it to your slip. Colours on screen are a guide only.</p>
       <div className="cat-cards" id="cat-cards-terry">
         {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
@@ -40,7 +41,7 @@ function Napkins({ items }: { items: readonly Item[] }) {
       <div className="cat-split">
         <Fan />
         <div className="cat-copy">
-          <h3 className="cat-sub cat-sub-top">Five styles</h3>
+          <h3 className="cat-sub cat-sub-top">{countWord(items.length, true)} styles</h3>
           <p>Tap a style to see it large and try it in another shade.</p>
           <div className="cat-cards cat-cards-3" id="cat-cards-napkins">
             {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}

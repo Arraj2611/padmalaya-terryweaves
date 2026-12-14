@@ -2,6 +2,7 @@
 // The sample slip, kept in this browser so a shortlist survives a reload. Storage can be blocked or hold anything:
 // reading drops what it doesn't recognise, and writing quietly gives up.
 import { useCallback, useEffect, useState } from "react";
+import type { Item } from "@/lib/catalogue";
 import { SLIP_KEY, SLIP_MAX, parseSlip, type SlipLine } from "@/lib/slip";
 
 const save = (s: SlipLine[]) => {
@@ -12,7 +13,7 @@ const save = (s: SlipLine[]) => {
   }
 };
 
-export function useSlip() {
+export function useSlip(items: Readonly<Record<string, Item>>) {
   const [slip, setSlip] = useState<SlipLine[]>([]);
   useEffect(() => {
     let raw: string | null = null;
@@ -21,8 +22,8 @@ export function useSlip() {
     } catch {
       raw = null;
     }
-    setSlip(parseSlip(raw));
-  }, []);
+    setSlip(parseSlip(raw, items));
+  }, [items]);
   const change = useCallback((f: (s: SlipLine[]) => SlipLine[]) => {
     setSlip((s) => {
       const next = f(s);

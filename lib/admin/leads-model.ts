@@ -1,0 +1,209 @@
+// The lead tracker's data model, picklists and CSV format. No server imports: the admin's client forms use it too.
+
+export const STAGES = ["New lead", "Contacted", "Requirement captured", "Sample sent", "Quotation sent", "Negotiation", "Won", "Lost"] as const;
+export const SEGMENTS = [
+  "Uniform manufacturer", "Hotel or resort", "Hospital or healthcare", "Distributor or wholesaler", "Retail brand",
+  "Corporate gifting", "Exporter or buying house", "Supplier", "Other",
+] as const;
+export const GRADES = ["A", "B", "C"] as const;
+export const WHATSAPP_OK = ["Yes", "No", "Ask"] as const;
+export const CHANNELS = ["WhatsApp", "Call", "Email", "In person", "Note"] as const;
+export const OPEN_STAGES: readonly string[] = STAGES.filter((s) => s !== "Won" && s !== "Lost");
+
+export type Activity = { id: string; at: string; by: string; channel: string; text: string };
+
+export type Lead = {
+  id: string;
+  company: string;
+  contact: string;
+  role: string;
+  city: string;
+  segment: string;
+  mobile: string;
+  email: string;
+  whatsappOk: string;
+  products: string;
+  gsmSize: string;
+  monthlyVolume: string;
+  grade: string;
+  stage: string;
+  lastContact: string; // YYYY-MM-DD
+  lastContactBy: string;
+  nextFollowUp: string; // YYYY-MM-DD
+  mailRound: string;
+  source: string;
+  tags: string;
+  flag: string; // something to check before acting, shown highlighted
+  notes: string;
+  whatsappDraft: string;
+  emailDraft: string;
+  value: string; // expected order value in rupees, free text
+  createdAt: string;
+  updatedAt: string;
+  activity: Activity[];
+};
+
+export type LeadsDoc = { v: 1; leads: Lead[] };
+export const EMPTY_LEADS: LeadsDoc = { v: 1, leads: [] };
+
+/** Editable fields, in form and CSV order, with their CSV headings. */
+export const FIELDS: readonly (readonly [keyof Lead, string])[] = [
+  ["company", "Company"], ["contact", "Contact name"], ["role", "Role"], ["city", "City"], ["segment", "Segment"],
+  ["mobile", "Mobile"], ["email", "Email"], ["whatsappOk", "WhatsApp OK?"], ["products", "Products of interest"],
+  ["gsmSize", "GSM / size"], ["monthlyVolume", "Monthly volume (pcs)"], ["value", "Expected value (Rs)"], ["grade", "Grade"],
+  ["stage", "Stage"], ["lastContact", "Last contact date"], ["lastContactBy", "Last contact by"],
+  ["nextFollowUp", "Next follow-up date"], ["mailRound", "Mail round sent"], ["source", "Lead source"], ["tags", "Tags"],
+  ["flag", "Check before acting"], ["notes", "Notes"], ["whatsappDraft", "WhatsApp draft"], ["emailDraft", "Email draft"],
+];
+export type LeadInput = Partial<Record<(typeof FIELDS)[number][0], string>>;
+
+const LIMIT: Partial<Record<keyof Lead, number>> = { notes: 4000, whatsappDraft: 4000, emailDraft: 6000, flag: 600 };
+export const clean = (k: keyof Lead, v: unknown) =>
+  (typeof v === "string" ? v : v == null ? "" : String(v)).replace(/\r\n/g, "\n").trim().slice(0, LIMIT[k] ?? 300);
+
+/** Accepts 2026-12-14, 14/12/2026, 14-12-2026 or an Excel date; returns YYYY-MM-DD or "". */
+export function isoDate(v: unknown): string {
+  if (v == null || v === "") return "";
+  if (v instanceof Date && !isNaN(+v)) return v.toISOString().slice(0, 10);
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 864e5).toISOString().slice(0, 10);
+  return "";
+}
+
+/** Indian mobiles as +91XXXXXXXXXX; anything else kept as typed. */
+export function phone(v: unknown): string {
+  const s = String(v ?? "").trim();
+  const d = s.replace(/\D/g, "");
+  if (d.length === 10 && /^[6-9]/.test(d)) return `+91${d}`;
+  if (d.length === 11 && /^0[6-9]/.test(d)) return `+91${d.slice(1)}`;
+  if (d.length === 12 && d.startsWith("91")) return `+${d}`;
+  return s.slice(0, 40);
+}
+
+export const DATE_FIELDS = new Set<keyof Lead>(["lastContact", "nextFollowUp"]);
+
+export function applyInput(l: Lead, input: LeadInput) {
+  for (const [k] of FIELDS) {
+    if (!(k in input)) continue;
+    const raw = input[k];
+    (l as Record<string, unknown>)[k] = DATE_FIELDS.has(k) ? isoDate(raw) : k === "mobile" ? phone(raw) : clean(k, raw);
+  }
+}
+
+export function newLead(input: LeadInput, now = new Date()): Lead {
+  const l: Lead = {
+    id: crypto.randomUUID().slice(0, 8),
+    company: "", contact: "", role: "", city: "", segment: "Other", mobile: "", email: "", whatsappOk: "Ask",
+    products: "", gsmSize: "", monthlyVolume: "", grade: "", stage: "New lead", lastContact: "", lastContactBy: "",
+    nextFollowUp: "", mailRound: "0", source: "", tags: "", flag: "", notes: "", whatsappDraft: "", emailDraft: "", value: "",
+    createdAt: now.toISOString(), updatedAt: now.toISOString(), activity: [],
+  };
+  applyInput(l, input);
+  return l;
+}
+
+/** Today in India, as YYYY-MM-DD: follow-ups are due by the Solapur calendar, not UTC. */
+export const todayIST = (now = new Date()) => new Date(now.getTime() + 5.5 * 36e5).toISOString().slice(0, 10);
+
+export type Due = "overdue" | "today" | "soon" | "later" | "none";
+export function dueState(l: Pick<Lead, "nextFollowUp" | "stage">, today = todayIST()): Due {
+  if (!l.nextFollowUp || !OPEN_STAGES.includes(l.stage)) return "none";
+  if (l.nextFollowUp < today) return "overdue";
+  if (l.nextFollowUp === today) return "today";
+  const in3 = new Date(Date.parse(today) + 3 * 864e5).toISOString().slice(0, 10);
+  return l.nextFollowUp <= in3 ? "soon" : "later";
+}
+
+/** wa.me link for a lead's mobile, with optional text. */
+export function waTo(mobile: string, text = ""): string | null {
+  const d = mobile.replace(/\D/g, "");
+  if (d.length < 10) return null;
+  return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+/* ---------- CSV ---------- */
+
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  const s = text.replace(/^﻿/, "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+
+const csvCell = (v: string) => {
+  const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; // stop spreadsheet formula injection when the export is opened in Excel
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+export function toCsv(leads: readonly Lead[]): string {
+  const head = [...FIELDS.map(([, h]) => h), "Created", "Updated", "Activity"];
+  const lines = leads.map((l) => [
+    ...FIELDS.map(([k]) => String(l[k] ?? "")), l.createdAt, l.updatedAt,
+    l.activity.map((a) => `${a.at.slice(0, 10)} ${a.channel}: ${a.text}`).join("\n"),
+  ]);
+  return "﻿" + [head, ...lines].map((r) => r.map(csvCell).join(",")).join("\r\n");
+}
+
+const norm = (h: string) => h.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const ALIASES: Record<string, keyof Lead> = {
+  "company name": "company", "first name": "contact", "contact": "contact", "name": "contact", "mobile": "mobile",
+  "phone": "mobile", "whatsapp opt in": "whatsappOk", "whatsapp ok": "whatsappOk", "next follow up": "nextFollowUp",
+  "next follow up date": "nextFollowUp", "fair notes": "notes", "notes": "notes", "lead grade": "grade",
+  "first whatsapp": "whatsappDraft", "whatsapp draft": "whatsappDraft", "lead source": "source", "source": "source",
+  "check before sending": "flag", "check before acting": "flag", "gsm": "gsmSize", "amount": "value",
+};
+
+/** Maps a CSV's header row to lead fields. Unknown columns are ignored and reported. */
+export function mapHeaders(header: readonly string[]): { map: (keyof Lead | null)[]; unknown: string[] } {
+  const byHeading = new Map(FIELDS.map(([k, h]) => [norm(h), k]));
+  const unknown: string[] = [];
+  const map = header.map((h) => {
+    const n = norm(h);
+    const k = byHeading.get(n) ?? ALIASES[n] ?? null;
+    if (!k && h.trim()) unknown.push(h.trim());
+    return k;
+  });
+  return { map, unknown };
+}
+
+export function rowsToInputs(rows: string[][]): { inputs: LeadInput[]; unknown: string[] } {
+  if (!rows.length) return { inputs: [], unknown: [] };
+  const { map, unknown } = mapHeaders(rows[0]);
+  const inputs: LeadInput[] = [];
+  for (const r of rows.slice(1)) {
+    const input: LeadInput = {};
+    map.forEach((k, i) => {
+      if (!k || !(r[i] ?? "").trim()) return;
+      const key = k as keyof LeadInput;
+      input[key] = input[key] ? `${input[key]}\n${r[i]}` : r[i];
+    });
+    if (input.company || input.contact || input.mobile) inputs.push(input);
+  }
+  return { inputs, unknown };
+}
+
+/** Same company and same mobile (or same email) means the same lead. */
+export function sameLead(a: Pick<Lead, "company" | "mobile" | "email">, b: LeadInput): boolean {
+  const n = (s?: string) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const m = (s?: string) => (s ?? "").replace(/\D/g, "").slice(-10);
+  if (b.mobile && m(a.mobile) && m(a.mobile) === m(b.mobile)) return n(a.company) === n(b.company) || !b.company;
+  if (b.email && a.email && a.email.toLowerCase() === b.email.toLowerCase()) return true;
+  return false;
+}

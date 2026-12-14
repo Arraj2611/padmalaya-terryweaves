@@ -4,6 +4,7 @@
 //   RESEND_API_KEY   required in production
 //   MAIL_FROM, ENQUIRIES_TO, HELPDESK_TO   optional overrides
 import { NextResponse } from "next/server";
+import { recordEnquiry } from "@/lib/admin/leads";
 import { EMAIL_RE, FROM, PHONE_RE, ROUTES, customerMail, parseEnquiry, teamMail, teamSubject } from "@/lib/mail";
 
 export const runtime = "nodejs";
@@ -37,8 +38,17 @@ export async function POST(req: Request) {
   if (!EMAIL_RE.test(f.email)) return NextResponse.json({ error: "That email address doesn't look right." }, { status: 400 });
   if (!PHONE_RE.test(f.phone)) return NextResponse.json({ error: "That phone number doesn't look right." }, { status: 400 });
 
-  if (!process.env.RESEND_API_KEY) {
-    // Preview and local builds have no mail key: answer as a dry run so the form can be tried safely.
+  // Quote requests also land in the admin's lead tracker (a failure there never blocks the email).
+  if (f.type === "order") {
+    await recordEnquiry({
+      name: f.name, company: f.company, email: f.email, phone: f.phone, product: f.product, type: f.type,
+      message: [f.quantity && `Quantity: ${f.quantity}`, f.message].filter(Boolean).join("\n"),
+    });
+  }
+
+  // Only production sends mail. Preview and local builds answer as a dry run so the form can be tried safely,
+  // even if the mail key is shared with previews (the admin's sign-in links use it there).
+  if (!process.env.RESEND_API_KEY || (process.env.VERCEL_ENV !== "production" && process.env.VERCEL_ENV)) {
     if (process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true, preview: true });
     console.error("RESEND_API_KEY is not set");
     return NextResponse.json({ error: "The enquiry form isn't configured yet." }, { status: 500 });

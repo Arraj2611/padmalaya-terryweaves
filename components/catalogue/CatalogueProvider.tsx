@@ -2,7 +2,8 @@
 // Holds the open design sheet and the sample slip for the whole page. Server-rendered buttons ask for them with
 // data-open="<id>" and data-open-slip; the URL carries the open design (?d=&s=) so it can be shared and Back closes it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ITEMS, chapterOf, shadeByName } from "@/lib/catalogue";
+import { chapterIn, shadeByName, type Chapter, type Item } from "@/lib/catalogue";
+import { itemsOf } from "@/lib/catalogue-overrides";
 import { deepLinkSearch, parseDeepLink } from "@/lib/deeplink";
 import type { SlipLine } from "@/lib/slip";
 import SampleSlip from "./SampleSlip";
@@ -19,6 +20,14 @@ export type CatalogueApi = {
 };
 
 const Ctx = createContext<CatalogueApi | null>(null);
+export type CatalogueData = { chapters: readonly Chapter[]; items: Readonly<Record<string, Item>>; chapterOf(it: Item): Chapter };
+const DataCtx = createContext<CatalogueData | null>(null);
+/** The catalogue as this page was rendered with it, including changes made in the admin. */
+export function useCatalogueData(): CatalogueData {
+  const c = useContext(DataCtx);
+  if (!c) throw new Error("useCatalogueData needs CatalogueProvider");
+  return c;
+}
 export function useCatalogue(): CatalogueApi {
   const c = useContext(Ctx);
   if (!c) throw new Error("useCatalogue needs CatalogueProvider");
@@ -35,9 +44,11 @@ const hist = (f: () => void) => {
 };
 const here = (search: string) => `${location.pathname}${search}${location.hash}`;
 
-export default function CatalogueProvider({ children }: { children: ReactNode }) {
+export default function CatalogueProvider({ chapters, children }: { chapters: readonly Chapter[]; children: ReactNode }) {
+  const data = useMemo<CatalogueData>(() => ({ chapters, items: itemsOf(chapters), chapterOf: (it) => chapterIn(chapters, it) }), [chapters]);
+  const ITEMS = data.items;
   const [sheet, setSheet] = useState<SheetState | null>(null);
-  const { slip, addLine, removeLine, setQty } = useSlip();
+  const { slip, addLine, removeLine, setQty } = useSlip(ITEMS);
   const [slipOpen, setSlipOpen] = useState(false);
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
@@ -53,7 +64,7 @@ export default function CatalogueProvider({ children }: { children: ReactNode })
       hist(() => history.pushState(null, "", url));
       pushed.current = true;
     }
-  }, []);
+  }, [ITEMS]);
 
   const close = useCallback((fromPop = false) => {
     if (!sheetRef.current) return;
@@ -76,13 +87,13 @@ export default function CatalogueProvider({ children }: { children: ReactNode })
   const step = useCallback((dir: 1 | -1) => {
     const s = sheetRef.current;
     if (!s) return;
-    const list = chapterOf(ITEMS[s.id]).items;
+    const list = data.chapterOf(ITEMS[s.id]).items;
     if (list.length < 2) return;
     const next = list[(list.findIndex((i) => i.id === s.id) + dir + list.length) % list.length];
     const shade = shadeByName(next, s.shade)?.[0] ?? null;
     setSheet({ id: next.id, shade, from: null, opened: s.opened });
     hist(() => history.replaceState(history.state, "", here(deepLinkSearch(next.id, shade))));
-  }, []);
+  }, [ITEMS, data]);
 
   const openItem = useCallback((id: string, from?: HTMLElement | null) => show(id, from ?? null, null, true), [show]);
   const openSlip = useCallback(() => setSlipOpen(true), []);
@@ -109,17 +120,17 @@ export default function CatalogueProvider({ children }: { children: ReactNode })
 
   // a shared link, and the Back and Forward buttons
   useEffect(() => {
-    const dl = parseDeepLink(location.search);
+    const dl = parseDeepLink(location.search, ITEMS);
     if (dl) show(dl.id, null, dl.shade, false);
     else if (location.search.includes("d=")) hist(() => history.replaceState(history.state, "", here("")));
     const pop = () => {
-      const d = parseDeepLink(location.search);
+      const d = parseDeepLink(location.search, ITEMS);
       if (!d) close(true);
       else if (!sheetRef.current) show(d.id, null, d.shade, false);
     };
     addEventListener("popstate", pop);
     return () => removeEventListener("popstate", pop);
-  }, [show, close]);
+  }, [show, close, ITEMS]);
 
   const api = useMemo<CatalogueApi>(
     () => ({ openItem, openSlip, slip, addLine, removeLine, setQty }),
@@ -128,10 +139,12 @@ export default function CatalogueProvider({ children }: { children: ReactNode })
   const closeSlip = useCallback(() => setSlipOpen(false), []);
 
   return (
+    <DataCtx.Provider value={data}>
     <Ctx.Provider value={api}>
       {children}
       <Sheet state={sheet} onShade={setShade} onStep={step} onClose={close} />
       <SampleSlip open={slipOpen} onClose={closeSlip} />
     </Ctx.Provider>
+    </DataCtx.Provider>
   );
 }

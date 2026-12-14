@@ -150,7 +150,9 @@ export const FORBIDDEN: readonly RegExp[] = [
 ];
 
 export const chapterOf = (item: Item): Chapter => CHAPTERS.find((c) => c.id === item.kind)!;
-export const imgSrc = (base: string, w: 160 | 480 | 960) => `/catalogue/${base}-${w}.webp`;
+/** Built-in renders live in /catalogue; photos added in the admin are served from /media/catalogue/<id>/img. */
+export const imgSrc = (base: string, w: 160 | 480 | 960) => (base.startsWith("/media/") ? `${base}-${w}.webp` : `/catalogue/${base}-${w}.webp`);
+export const chapterIn = (chapters: readonly Chapter[], item: Item): Chapter => chapters.find((c) => c.id === item.kind)!;
 export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;

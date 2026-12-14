@@ -1,5 +1,7 @@
 // The sample slip: a buyer's shortlist, kept in the browser and sent as one WhatsApp message or email.
-import { ITEMS, type Product } from "./catalogue";
+import { ITEMS, type Item, type Product } from "./catalogue";
+
+type Items = Readonly<Record<string, Item>>;
 import { waLink } from "./site";
 
 export type SlipLine = { id: string; shade: string; hex: string; sizes: string[]; qty: string };
@@ -8,8 +10,8 @@ export const SLIP_MAX = 30;
 
 const NOUN: Partial<Record<string, string>> = { terry: "terry towel", napkins: "napkin" };
 
-export function describeLine(l: SlipLine): string {
-  const it = ITEMS[l.id];
+export function describeLine(l: SlipLine, items: Items = ITEMS): string {
+  const it = items[l.id];
   const noun = it ? NOUN[it.kind] : undefined;
   const parts = [noun ? `${it!.name} ${noun}` : it?.name ?? l.id];
   if (l.shade) parts.push(`shade ${l.shade}`);
@@ -18,17 +20,17 @@ export function describeLine(l: SlipLine): string {
   return parts.join(", ");
 }
 
-export function slipText(lines: readonly SlipLine[]): string {
-  const list = lines.map((l, i) => `${i + 1}. ${describeLine(l)}`).join("\n");
+export function slipText(lines: readonly SlipLine[], items: Items = ITEMS): string {
+  const list = lines.map((l, i) => `${i + 1}. ${describeLine(l, items)}`).join("\n");
   return `Hello Padmalaya Terryweaves, I'd like a quote for these, from your online catalogue:\n\n${list}\n\nThank you.`;
 }
 
-export const waSlipLink = (lines: readonly SlipLine[]) => waLink(slipText(lines));
+export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS) => waLink(slipText(lines, items));
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** Reads a saved slip; anything unreadable or unknown is dropped, never thrown. */
-export function parseSlip(raw: string | null): SlipLine[] {
+export function parseSlip(raw: string | null, items: Items = ITEMS): SlipLine[] {
   let data: unknown;
   try {
     data = JSON.parse(raw ?? "[]");
@@ -42,7 +44,7 @@ export function parseSlip(raw: string | null): SlipLine[] {
     if (!d || typeof d !== "object") continue;
     const o = d as Record<string, unknown>;
     const id = str(o.id, 60);
-    if (!ITEMS[id]) continue;
+    if (!items[id]) continue;
     const hex = str(o.hex, 7);
     out.push({
       id,
@@ -56,7 +58,7 @@ export function parseSlip(raw: string | null): SlipLine[] {
 }
 
 /** The order form's product for a slip: the shared product, or "More than one". */
-export function enquiryProduct(lines: readonly SlipLine[]): Product {
-  const set = new Set(lines.map((l) => ITEMS[l.id]?.product).filter(Boolean));
+export function enquiryProduct(lines: readonly SlipLine[], items: Items = ITEMS): Product {
+  const set = new Set(lines.map((l) => items[l.id]?.product).filter(Boolean));
   return set.size === 1 ? [...set][0]! : "More than one";
 }
