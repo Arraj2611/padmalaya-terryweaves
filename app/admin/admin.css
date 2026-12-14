@@ -1,5 +1,5 @@
 /* The admin area: plain, dense and quick on a phone. Uses the site's colours and fonts. */
-.adm { min-height: 100vh; background: #EEF0F6; font: 15px/1.45 var(--f-body); color: var(--ink); }
+.adm { display: flow-root; min-height: 100vh; background: #EEF0F6; font: 15px/1.45 var(--f-body); color: var(--ink); }
 .adm a { color: var(--indigo); }
 .adm h1 { font-size: 28px; margin: 0 0 4px; }
 .adm h2 { font-size: 20px; margin: 0 0 10px; }
