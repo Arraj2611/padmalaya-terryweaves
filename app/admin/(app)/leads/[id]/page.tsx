@@ -2,12 +2,12 @@ import HexText from "@/components/admin/HexText";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLead } from "@/lib/admin/leads";
-import { CHANNELS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
+import { CHANNELS, STAGES, dueState, isUnconfirmed, todayIST, waTo } from "@/lib/admin/leads-model";
 import LeadForm from "@/components/admin/LeadForm";
 import { DueBadge, HotBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
 import Avatar from "@/components/admin/Avatar";
 import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
-import { deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction } from "../../../actions";
+import { deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction, slipAction } from "../../../actions";
 
 /** "Subject: …" on the draft's first line becomes the mail's subject. */
 function splitEmail(draft: string) {
@@ -52,6 +52,21 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </section>
       <Notice sp={sp} />
       {l.flag && <p className="adm-flag"><IAlert size={18} /> <span><b>Check before acting:</b> {l.flag}</span></p>}
+      {isUnconfirmed(l) && (
+        <section className="panel" style={{ marginBottom: 14 }}>
+          <div className="panel-h"><h2>Did this slip arrive on WhatsApp?</h2></div>
+          <form action={slipAction} className="adm-form">
+            <input type="hidden" name="id" value={l.id} />
+            <label>Name<input name="name" defaultValue={l.contact} autoComplete="off" /></label>
+            <label>Their WhatsApp number<input name="phone" type="tel" inputMode="tel" defaultValue={l.mobile} autoComplete="off" /></label>
+            <div className="wide adm-acts">
+              <button className="btn" type="submit" name="answer" value="yes">Yes, it arrived</button>
+              <button className="btn quiet" type="submit" name="answer" value="no">It never came</button>
+            </div>
+          </form>
+          <p className="hint">If that number is already a lead, the slip moves onto it.</p>
+        </section>
+      )}
       {l.whatsappOk === "No" && <p className="adm-flag"><IAlert size={18} /> <span>This contact said no to WhatsApp.</span></p>}
 
       <div className="acts3">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cantReach, dueState, hotFirst, hotValue, isHot, isSupplier, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, undoMany, waTo } from "./leads-model";
+import { UNCONFIRMED_MAX, addSlip, cantReach, confirmSlip, dueState, hotFirst, hotValue, isHot, isSupplier, isUnconfirmed, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, undoMany, waTo } from "./leads-model";
 
 describe("lead helpers", () => {
   it("reads dates the way the sheet writes them", () => {
@@ -133,5 +133,52 @@ describe("log for many", () => {
     expect(cantReach({ mobile: "", email: "", whatsappOk: "Ask" }, "Email")).toBe("No email");
     expect(isSupplier({ segment: "Other", notes: "POSSIBLE YARN SUPPLIER, not a buyer. Visitor badge." })).toBe(true);
     expect(isSupplier({ segment: "Retail brand", notes: "Card lists a supplier email." })).toBe(false);
+  });
+});
+
+describe("WhatsApp slips", () => {
+  const slip = (o = {}) => ({ ref: "PT-7K3QX", text: "1. Terry Towel (Peacock)", name: "", phone: "", products: "Terry towels", ...o });
+  const fair = () => newLead({ company: "Hotel Example", contact: "Anita", mobile: "9840000001", stage: "Contacted" });
+
+  it("waits as not confirmed, and the same tap twice is one entry", () => {
+    const l: ReturnType<typeof fair>[] = [];
+    expect([addSlip(l, slip()), addSlip(l, slip())]).toEqual(["new", "same"]);
+    expect([l.length, l[0].company, l[0].tags, isUnconfirmed(l[0]), l[0].activity.length]).toEqual([1, "WhatsApp slip PT-7K3QX", "PT-7K3QX", true, 1]);
+    expect(addSlip(l, slip({ text: "1. Napkin (Plain)", name: "Ravi", phone: "98400 00002" }))).toBe("noted");
+    expect([l.length, l[0].company, l[0].mobile, l[0].activity.length]).toEqual([1, "Ravi", "+919840000002", 2]);
+  });
+
+  it("goes on the lead we already have when the number matches, and changes nothing else there", () => {
+    const l = [fair()];
+    expect(addSlip(l, slip({ name: "Someone", phone: "09840000001" }))).toBe("noted");
+    expect([l.length, l[0].contact, l[0].stage, l[0].flag, l[0].activity.length]).toEqual([1, "Anita", "Contacted", "", 1]);
+  });
+
+  it("ignores a number that isn't one", () => {
+    const l: ReturnType<typeof fair>[] = [];
+    addSlip(l, slip({ phone: "call me" }));
+    expect(l[0].mobile).toBe("");
+  });
+
+  it("confirms a new buyer", () => {
+    const l: ReturnType<typeof fair>[] = [];
+    addSlip(l, slip());
+    expect(confirmSlip(l, l[0].id, { name: "Ravi", phone: "9840000002" }, "me")).toBe(l[0].id);
+    expect([l[0].company, l[0].mobile, l[0].flag, l[0].stage]).toEqual(["Ravi", "+919840000002", "", "Requirement captured"]);
+  });
+
+  it("joins a confirmed slip to the lead that has that number", () => {
+    const l = [fair()];
+    addSlip(l, slip());
+    expect(confirmSlip(l, l[1].id, { name: "", phone: "9840000001" }, "me")).toBe(l[0].id);
+    expect([l.length, l[0].company, l[0].stage]).toEqual([1, "Hotel Example", "Requirement captured"]);
+    expect(l[0].activity.some((a) => a.text.includes("PT-7K3QX"))).toBe(true);
+    expect(addSlip(l, slip({ text: "1. Bath Mats" }))).toBe("noted"); // the same buyer later
+    expect(l).toHaveLength(1);
+  });
+
+  it("stops taking slips when far too many wait unmatched", () => {
+    const l = Array.from({ length: UNCONFIRMED_MAX }, () => newLead({ company: "x", flag: "Not confirmed: x" }));
+    expect(addSlip(l, slip())).toBe("full");
   });
 });

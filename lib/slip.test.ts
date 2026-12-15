@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SLIP_MAX, describeLine, enquiryProduct, parseSlip, slipText, waSlipLink, waText, type SlipLine } from "./slip";
+import { REF_RE, SLIP_MAX, describeLine, enquiryProduct, newRef, parseSlip, slipText, waSlipLink, waText, type SlipLine } from "./slip";
 import { existsSync } from "node:fs";
 import { ITEMS, fullName } from "./catalogue";
 import { cardPath, thumbPath } from "./deeplink";
@@ -57,6 +57,12 @@ describe("slip text", () => {
     expect(t).toContain("\n\n2. *Bath Mats*\nColour: Maroon #7C1F35\n");
     for (const it of Object.values(ITEMS)) for (const [name, hex] of it.shades ?? []) expect(waText([L({ id: it.id, shade: name, hex })])).toContain(`Colour: ${name} ${hex}`);
     expect(waText(Array(9).fill(L({})))).not.toContain("https://");
+  });
+
+  it("ends with the slip number when there is one", () => {
+    for (let i = 0; i < 200; i++) expect(newRef()).toMatch(REF_RE);
+    expect(waText([L({})], ITEMS, "PT-7K3QX")).toMatch(/\n\nSlip no\. PT-7K3QX$/);
+    expect(waText([L({})])).not.toContain("Slip no");
   });
 
   it("has a picture card for every design in every shade", () => {

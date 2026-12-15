@@ -200,6 +200,66 @@ export function undoMany(leads: Lead[], batch: string): number {
   return n;
 }
 
+export type WhatsAppSlip = { ref: string; text: string; name: string; phone: string; products: string };
+const SLIP_NAME = "WhatsApp slip ";
+/** Slips nobody has matched to a chat yet. More than this and something is filling the list, so new ones are dropped. */
+export const UNCONFIRMED_MAX = 300;
+export const isUnconfirmed = (l: Pick<Lead, "flag">) => l.flag.startsWith("Not confirmed:");
+const realMobile = (v: string) => (/^\+\d{10,15}$/.test(phone(v)) ? phone(v) : "");
+
+/**
+ * A buyer tapped "Send on WhatsApp". The website can't see whether the message was sent, or by whom, so the lead waits as
+ * "Not confirmed" until someone matches its slip number to the chat. A number we already know adds a note to that lead.
+ */
+export function addSlip(leads: Lead[], s: WhatsAppSlip, source = "Website WhatsApp slip"): "new" | "noted" | "same" | "full" {
+  const mobile = realMobile(s.phone), name = s.name.trim().slice(0, 100), text = `${SLIP_NAME}${s.ref}:\n${s.text}`;
+  let l = leads.find((x) => x.tags.split(/,\s*/).includes(s.ref));
+  if (!l && mobile) {
+    l = leads.find((x) => sameLead(x, { mobile }));
+    if (l) l.tags = [l.tags, s.ref].filter(Boolean).join(", ");
+  }
+  if (!l) {
+    if (leads.filter(isUnconfirmed).length >= UNCONFIRMED_MAX) return "full";
+    l = newLead({
+      company: name || SLIP_NAME + s.ref, contact: name, mobile, products: s.products, source, tags: s.ref, nextFollowUp: todayIST(), whatsappOk: mobile ? "Yes" : "Ask",
+      flag: `Not confirmed: look for "Slip no. ${s.ref}" in WhatsApp. They opened WhatsApp, but may not have pressed send.`,
+    });
+    l.activity.push(newActivity("website", "WhatsApp", text));
+    leads.push(l);
+    return "new";
+  }
+  if (isUnconfirmed(l)) {
+    if (name && !l.contact) applyInput(l, { contact: name, company: l.company.startsWith(SLIP_NAME) ? name : l.company });
+    if (mobile && !l.mobile) applyInput(l, { mobile, whatsappOk: "Yes" });
+  }
+  if (l.activity.some((a) => a.by === "website" && a.text === text)) return "same";
+  l.activity.push(newActivity("website", "WhatsApp", text));
+  l.nextFollowUp = todayIST();
+  l.updatedAt = new Date().toISOString();
+  return "noted";
+}
+
+/** The slip did arrive on WhatsApp: puts a name and number to it, or joins it to the lead that already has that number. Returns the lead to show. */
+export function confirmSlip(leads: Lead[], id: string, who: { name: string; phone: string }, by: string): string | null {
+  const l = leads.find((x) => x.id === id);
+  if (!l) return null;
+  const mobile = phone(who.phone) || l.mobile, name = who.name.trim() || l.contact;
+  const known = leads.find((x) => x.id !== id && !isUnconfirmed(x) && sameLead(x, { mobile }));
+  const lead = known ?? l;
+  if (known) {
+    known.activity.push(...l.activity);
+    known.activity.sort((a, b) => a.at.localeCompare(b.at));
+    known.tags = [known.tags, l.tags].filter(Boolean).join(", ");
+    if (!known.products) known.products = l.products;
+    leads.splice(leads.indexOf(l), 1);
+  } else {
+    applyInput(l, { contact: name, mobile, flag: "", whatsappOk: "Yes", ...(name && l.company.startsWith(SLIP_NAME) ? { company: name } : {}) });
+  }
+  const early = lead.stage === "New lead" || lead.stage === "Contacted";
+  logOn(lead, { channel: "WhatsApp", text: "Slip arrived on WhatsApp", stage: early ? "Requirement captured" : undefined, next: todayIST() }, by);
+  return lead.id;
+}
+
 /** wa.me link for a lead's mobile, with optional text. */
 export function waTo(mobile: string, text = ""): string | null {
   const d = mobile.replace(/\D/g, "");

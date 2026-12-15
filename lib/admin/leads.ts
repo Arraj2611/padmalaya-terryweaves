@@ -1,6 +1,6 @@
 import "server-only";
 import { readJson, update } from "./store";
-import { EMPTY_LEADS, applyInput, hotValue, isHot, logMany, logOn, newActivity, newLead, sameLead, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult } from "./leads-model";
+import { EMPTY_LEADS, addSlip, applyInput, confirmSlip, hotValue, isHot, logMany, logOn, newActivity, newLead, sameLead, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult, type WhatsAppSlip } from "./leads-model";
 
 const PATH = "crm/leads.json";
 
@@ -124,3 +124,16 @@ export async function recordEnquiry(e: { name: string; company: string; email: s
     console.error("Could not record the enquiry as a lead", err);
   }
 }
+
+/** A slip taken to WhatsApp from the catalogue (see addSlip). Never throws: the buyer is already on their way. */
+export async function recordSlip(s: WhatsAppSlip) {
+  try {
+    const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
+    const r = await update<LeadsDoc, string>(PATH, EMPTY_LEADS, (doc) => addSlip(doc.leads, s, preview ? "Website WhatsApp slip (preview test)" : undefined));
+    if (r === "full") console.error("Too many unconfirmed WhatsApp slips; new ones are being dropped");
+  } catch (err) {
+    console.error("Could not record the WhatsApp slip", err);
+  }
+}
+export const confirmSlipLead = (id: string, who: { name: string; phone: string }, by: string) =>
+  update<LeadsDoc, string | null>(PATH, EMPTY_LEADS, (doc) => confirmSlip(doc.leads, id, who, by));

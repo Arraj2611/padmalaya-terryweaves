@@ -14,6 +14,9 @@ export type CatalogueApi = {
   openItem(id: string, from?: HTMLElement | null, shade?: string | null): void;
   openSlip(): void;
   slip: SlipLine[];
+  /** This buyer's slip number, and the quiet note to our lead tracker when they go to WhatsApp. */
+  slipRef: string;
+  record(lines: readonly SlipLine[], who?: { name?: string; phone?: string }): void;
   addLine(l: SlipLine): void;
   removeLine(i: number): void;
   setQty(i: number, qty: string): void;
@@ -48,7 +51,7 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
   const data = useMemo<CatalogueData>(() => ({ chapters, items: itemsOf(chapters), chapterOf: (it) => chapterIn(chapters, it) }), [chapters]);
   const ITEMS = data.items;
   const [sheet, setSheet] = useState<SheetState | null>(null);
-  const { slip, addLine, removeLine, setQty } = useSlip(ITEMS);
+  const { slip, slipRef, record, addLine, removeLine, setQty } = useSlip(ITEMS);
   const [slipOpen, setSlipOpen] = useState(false);
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
@@ -133,8 +136,8 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
   }, [show, close, ITEMS]);
 
   const api = useMemo<CatalogueApi>(
-    () => ({ openItem, openSlip, slip, addLine, removeLine, setQty }),
-    [openItem, openSlip, slip, addLine, removeLine, setQty],
+    () => ({ openItem, openSlip, slip, slipRef, record, addLine, removeLine, setQty }),
+    [openItem, openSlip, slip, slipRef, record, addLine, removeLine, setQty],
   );
   const closeSlip = useCallback(() => setSlipOpen(false), []);
 

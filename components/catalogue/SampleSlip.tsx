@@ -21,7 +21,7 @@ function check(f: Record<Field, string>) {
 }
 
 export default function SampleSlip({ open, onClose }: { open: boolean; onClose(): void }) {
-  const { slip, removeLine, setQty } = useCatalogue();
+  const { slip, slipRef, record, removeLine, setQty } = useCatalogue();
   const { items: ITEMS, chapterOf } = useCatalogueData();
   const panel = useRef<HTMLDivElement>(null);
   const startedAt = useRef(0);
@@ -168,7 +168,14 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
           )}
         </ul>
         <div className="cat-slip-foot">
-          <a className="btn cat-slip-wa" href={waSlipLink(slip, ITEMS)} target="_blank" rel="noopener">Send on WhatsApp</a>
+          {!form && slip.length > 0 && (
+            <fieldset className="cat-slip-who">
+              <legend>So we know whose list this is (optional)</legend>
+              <input type="text" name="wa-name" aria-label="Your name" placeholder="Your name" autoComplete="name" maxLength={100} value={f.name} onChange={set("name")} />
+              <input type="tel" name="wa-phone" aria-label="Your WhatsApp number" placeholder="WhatsApp number" autoComplete="tel" inputMode="tel" maxLength={20} value={f.phone} onChange={set("phone")} />
+            </fieldset>
+          )}
+          <a className="btn cat-slip-wa" href={waSlipLink(slip, ITEMS, slipRef)} onClick={() => record(slip, { name: f.name, phone: f.phone })} target="_blank" rel="noopener">Send on WhatsApp</a>
           <button className="btn btn-quiet cat-slip-email-toggle" type="button" aria-expanded={form} onClick={() => setForm((x) => !x)}>Email the list</button>
           <button className="btn btn-quiet" type="button" onClick={copy}>Copy the list</button>
           {form && (

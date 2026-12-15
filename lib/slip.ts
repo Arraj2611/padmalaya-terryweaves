@@ -55,14 +55,22 @@ function waBlock(l: SlipLine, items: Items, n: number, link: boolean): string {
   return out.join("\n");
 }
 
-/** The WhatsApp message for one design or a whole slip. */
-export function waText(lines: readonly SlipLine[], items: Items = ITEMS): string {
-  const many = lines.length > 1;
-  const list = lines.map((l, i) => waBlock(l, items, many ? i + 1 : 0, lines.length <= LINKS_MAX)).join("\n\n");
-  return `Hello Padmalaya Terryweaves, please send me a quote for ${many ? `these ${lines.length} designs` : "this design"}:\n\n${list}`;
+/** A buyer's slip number, PT-7K3QX: in the WhatsApp message and on the lead, so the two can be matched. */
+export const REF_RE = /^PT-[2-9A-HJKMNP-Z]{5}$/;
+export const REF_KEY = "padmalaya-slip-ref";
+export function newRef(): string {
+  const set = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O, 1/I/L: it gets read off a phone
+  return `PT-${[...crypto.getRandomValues(new Uint32Array(5))].map((n) => set[n % set.length]).join("")}`;
 }
 
-export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS) => waLink(waText(lines, items));
+/** The WhatsApp message for one design or a whole slip. */
+export function waText(lines: readonly SlipLine[], items: Items = ITEMS, ref = ""): string {
+  const many = lines.length > 1;
+  const list = lines.map((l, i) => waBlock(l, items, many ? i + 1 : 0, lines.length <= LINKS_MAX)).join("\n\n");
+  return `Hello Padmalaya Terryweaves, please send me a quote for ${many ? `these ${lines.length} designs` : "this design"}:\n\n${list}${ref ? `\n\nSlip no. ${ref}` : ""}`;
+}
+
+export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS, ref = "") => waLink(waText(lines, items, ref));
 
 const THUMB = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");

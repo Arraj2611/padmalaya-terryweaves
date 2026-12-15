@@ -21,6 +21,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
   const [last, setLast] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
   const { chapterOf, items } = useCatalogueData();
+  const { slipRef, record } = useCatalogue();
   const list = chapterOf(it).items, idx = list.indexOf(it);
   const realName = it.realName ?? "As shown";
   const hex = shadeByName(it, shade)?.[1] ?? "";
@@ -84,7 +85,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
       </div>
       <div className="cat-sh-acts">
         <button className="btn" type="button" id="cat-sh-add" onClick={add}>{full ? "Your slip is full (30 lines)" : added ? "Added to your slip ✓" : "Add to sample slip"}</button>
-        <a className="btn btn-quiet" href={waSlipLink([line], items)} target="_blank" rel="noopener">
+        <a className="btn btn-quiet" href={waSlipLink([line], items, slipRef)} onClick={() => record([line])} target="_blank" rel="noopener">
           Ask on WhatsApp
         </a>
       </div>
