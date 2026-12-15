@@ -185,7 +185,7 @@ const STYLES: Record<ProductKind, Style[]> = {
     {
       id: "stripes", name: "All-over stripes", file: "patta", ways: [
         { id: "market", name: "Market brights", swatch: ["#D7262E", "#F4C21A"] },
-        { id: "solapur", name: "Red and green", swatch: ["#E0242B", "#1D8A3C"] },
+        { id: "solapur", name: "Red and green", swatch: ["#E0242B", "#0C3B2A"] },
         { id: "sunset", name: "Sunset", swatch: ["#E8601C", "#7A2A8A"] },
       ],
     },
@@ -194,7 +194,7 @@ const STYLES: Record<ProductKind, Style[]> = {
         { id: "maroon", name: "Maroon", swatch: ["#9A1A30", "#F08A1C"] },
         { id: "rust", name: "Rust", swatch: ["#B8481F", "#2F4D8A"] },
         { id: "royal", name: "Royal blue", swatch: ["#2440B0", "#E0242B"] },
-        { id: "green", name: "Green", swatch: ["#1D5A3A", "#F08A1C"] },
+        { id: "green", name: "Bottle green", swatch: ["#0C3B2A", "#F08A1C"] },
       ],
     },
   ],

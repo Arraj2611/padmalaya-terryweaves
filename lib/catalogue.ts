@@ -137,7 +137,7 @@ const P = (id: string, name: string, pile: string, desc: string, real: Real, ext
   alt: `A folded patta chaddar with knotted tassels: ${name}`, sizes: PATTA_SIZES, product: "Patta chaddars", ...extra,
 });
 /** Patta is everyday and floor cloth: deep, earthy shades only. No sky blue, teal, pink or light green (Master, 15 Dec 2026). */
-const PATTA_GROUNDS: readonly Shade[] = [["Rust", "#A0421A"], ["Navy", "#1B2F6B"], ["Bottle Green", "#164E37"]];
+const PATTA_GROUNDS: readonly Shade[] = [["Rust", "#A0421A"], ["Navy", "#1B2F6B"], ["Bottle Green", "#0C3B2A"]];
 const PATTAS: Item[] = [
   P("border", "Border Band", "Solid body, striped band", "One deep colour from edge to edge, with a band of mustard, navy, red and bottle green stripes near each end.", ["#7F1831", "#D4981F"],
     { L: [0.2261], realName: "Maroon", shades: PATTA_GROUNDS }),
@@ -145,7 +145,7 @@ const PATTAS: Item[] = [
   P("market", "Market Stripe", "All-over stripes", "Wide brick red, plum, rust, navy, bottle green and mustard bands, with thin mustard pinstripes between them.", ["#9C201C", "#51205F"]),
   P("sunset", "Sunset Stripe", "All-over stripes", "Rust, maroon, mustard, plum and brick red bands, with thin mustard pinstripes between them.", ["#AE4F19", "#7F1831"]),
   P("navy", "Navy Stripe", "All-over stripes", "Navy and maroon bands with mustard and rust, and thin mustard pinstripes between them.", ["#1B2F6B", "#7F1831"]),
-  P("redgreen", "Red & Green Stripe", "All-over stripes", "Brick red and bottle green bands with mustard and rust, and thin mustard pinstripes between them.", ["#9C201C", "#164E37"]),
+  P("redgreen", "Red & Green Stripe", "All-over stripes", "Brick red and bottle green bands with mustard and rust, and thin mustard pinstripes between them.", ["#9C201C", "#0C3B2A"]),
 ];
 
 export const CHAPTERS: readonly Chapter[] = [
