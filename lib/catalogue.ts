@@ -110,13 +110,13 @@ const JACQUARD: Item = {
 };
 const PATTA: Item = {
   id: "patta", kind: "patta", name: "Patta Chaddars", pile: "Stripes",
-  desc: "Plain-woven, heavy cotton chaddars in bright stripes: all-over bands with yellow pinstripes, or a solid body with a striped band near each end. Bright colours only.",
+  desc: "Plain-woven, heavy cotton chaddars in deep, earthy stripes: all-over bands with mustard pinstripes, or a solid body with a striped band near each end.",
   img: "patta", map: "m-patta", yarn: yarn(260), w: 960, h: 1059, alt: "Three folded patta chaddars with knotted multicolour tassels: maroon with a striped band in front, rust and all-over stripes behind",
   sizes: PATTA_SIZES, product: "Patta chaddars",
 };
 
 const GROUNDS = {
-  royal: ["Royal Blue", "#1F45C8"], maroon: ["Maroon", "#A81E3E"], green: ["Green", "#15803F"], red: ["Red", "#D3161F"], indigo: ["Indigo", "#2E3192"], rust: ["Rust", "#C6531F"],
+  royal: ["Royal Blue", "#1F45C8"], maroon: ["Maroon", "#A81E3E"], green: ["Green", "#15803F"], red: ["Red", "#D3161F"], indigo: ["Indigo", "#2E3192"],
 } as const satisfies Record<string, Shade>;
 const J = (id: string, name: string, pile: string, desc: string, L: number, ground: Shade, motif: string, shades: readonly Shade[], alt: string): Item => ({
   id: `jacquard-${id}`, kind: "jacquard", name, pile, desc, img: `j-${id}`, map: `m-j-${id}`, yarn: yarn(230), w: 960, h: 1000, L: [L],
@@ -136,14 +136,16 @@ const P = (id: string, name: string, pile: string, desc: string, real: Real, ext
   id: `patta-${id}`, kind: "patta", name, pile, desc, img: `p-${id}`, map: `m-p-${id}`, yarn: yarn(230), w: 960, h: 1034, real,
   alt: `A folded patta chaddar with knotted tassels: ${name}`, sizes: PATTA_SIZES, product: "Patta chaddars", ...extra,
 });
+/** Patta is everyday and floor cloth: deep, earthy shades only. No sky blue, teal, pink or light green (Master, 15 Dec 2026). */
+const PATTA_GROUNDS: readonly Shade[] = [["Rust", "#A0421A"], ["Navy", "#1B2F6B"], ["Bottle Green", "#164E37"]];
 const PATTAS: Item[] = [
-  P("border", "Border Band", "Solid body, striped band", "One bright colour from edge to edge, with a band of yellow, blue, red and green stripes near each end.", ["#B01A3C", "#FFC61A"],
-    { L: [0.293], realName: "Maroon", shades: [GROUNDS.rust, GROUNDS.royal, GROUNDS.green] }),
-  P("rainbow", "Rainbow Stripe", "All-over stripes", "Yellow, red, purple, magenta, blue, orange and green bands, with thin yellow pinstripes between them.", ["#E81E86", "#1F55C8"]),
-  P("market", "Market Stripe", "All-over stripes", "Wide red, purple, orange, blue, green and yellow bands, with thin yellow pinstripes between them.", ["#F0232B", "#FF8A14"]),
-  P("sunset", "Sunset Stripe", "All-over stripes", "Orange, pink, maroon, purple, yellow and magenta bands, with thin yellow pinstripes between them.", ["#FF8A14", "#FF5C96"]),
-  P("peacock", "Peacock Stripe", "All-over stripes", "Teal, purple, red, green, orange and blue bands, with thin yellow pinstripes between them.", ["#0C9AAE", "#8A2BA8"]),
-  P("redgreen", "Red & Green Stripe", "All-over stripes", "Red and green bands lifted by yellow and orange, with thin yellow pinstripes between them.", ["#F0232B", "#0E9A50"]),
+  P("border", "Border Band", "Solid body, striped band", "One deep colour from edge to edge, with a band of mustard, navy, red and bottle green stripes near each end.", ["#7F1831", "#D4981F"],
+    { L: [0.2261], realName: "Maroon", shades: PATTA_GROUNDS }),
+  P("rainbow", "Rainbow Stripe", "All-over stripes", "Mustard, brick red, plum, deep magenta, navy, rust and bottle green bands, with thin mustard pinstripes between them.", ["#9C1B55", "#1B2F6B"]),
+  P("market", "Market Stripe", "All-over stripes", "Wide brick red, plum, rust, navy, bottle green and mustard bands, with thin mustard pinstripes between them.", ["#9C201C", "#51205F"]),
+  P("sunset", "Sunset Stripe", "All-over stripes", "Rust, maroon, mustard, plum and brick red bands, with thin mustard pinstripes between them.", ["#AE4F19", "#7F1831"]),
+  P("navy", "Navy Stripe", "All-over stripes", "Navy and maroon bands with mustard and rust, and thin mustard pinstripes between them.", ["#1B2F6B", "#7F1831"]),
+  P("redgreen", "Red & Green Stripe", "All-over stripes", "Brick red and bottle green bands with mustard and rust, and thin mustard pinstripes between them.", ["#9C201C", "#164E37"]),
 ];
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -163,7 +165,7 @@ export const CHAPTERS: readonly Chapter[] = [
     lead: "The design is woven into the cloth on Jacquard looms, not printed on it, so it can't crack or peel.",
     facts: [["Sizes", "6090 · 72100"], ["Styles", "Lattice, heart, vine and diamond"], ["Colours", "Five grounds shown here"]] },
   { id: "patta", n: 6, title: "Patta Chaddars", tag: "Bale 6 of 6 · stripes, and nothing but", tone: "deep", items: [PATTA, ...PATTAS],
-    lead: "Solapur's striped everyday chaddar in heavy cotton, in bright colours only.",
+    lead: "Solapur's striped everyday chaddar in heavy cotton, in deep, earthy colours.",
     facts: [["Sizes", "18″ × 120″ to 15′ × 10′, six in all"], ["Styles", "Border Band, and five all-over stripes"], ["Finish", "Knotted tassels in the cloth's colours"]] },
 ];
 

@@ -94,8 +94,8 @@ function Patta({ items }: { items: readonly Item[] }) {
         <div className="cat-copy">
           <h3 className="cat-sub cat-sub-top">Every band, a weft colour</h3>
           <p>
-            All-over stripes in saffron, magenta, green and blue with thin yellow pinstripes, or a solid maroon, rust, royal
-            blue or green body with a striped band near each end.
+            All-over stripes in mustard, brick red, plum, navy and bottle green with thin pinstripes, or a solid maroon,
+            rust, navy or bottle green body with a striped band near each end.
           </p>
           <button className="btn cat-btn-zari" type="button" data-open="patta">See it large</button>
         </div>

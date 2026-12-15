@@ -6,7 +6,7 @@ import { NAPKIN_SIZES, PATTA_SIZES, TERRY_SIZES } from "@/lib/catalogue";
 import { layoutScale, type ScaleKind } from "@/lib/scale";
 
 const ROWS = { terry: TERRY_SIZES, napkins: NAPKIN_SIZES, patta: PATTA_SIZES };
-const STRIPES = ["#EC8204", "#C8386F", "#F0C405", "#2E8B57", "#2C6BC2", "#D0402F"];
+const STRIPES = ["#AE4F19", "#7F1831", "#D4981F", "#1F6548", "#2A4590", "#9C201C"];
 
 export default function SizeScale({ kind }: { kind: ScaleKind }) {
   const host = useRef<HTMLDivElement>(null);

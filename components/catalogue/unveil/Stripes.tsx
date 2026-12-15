@@ -6,7 +6,7 @@ import type { Item } from "@/lib/catalogue";
 import Pic from "../Pic";
 import { useUnveil } from "./useUnveil";
 
-const COLOURS = ["#EC8204", "#C8386F", "#2E8B57", "#F0C405", "#2C6BC2", "#D0402F", "#7A2E8A", "#E0A21B", "#1F9AA8", "#C8386F"];
+const COLOURS = ["#D4981F", "#9C201C", "#51205F", "#9C1B55", "#1B2F6B", "#AE4F19", "#164E37", "#D4981F", "#7F1831", "#1B2F6B"];
 const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
 
 export default function Stripes({ item }: { item: Item }) {

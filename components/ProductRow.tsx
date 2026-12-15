@@ -187,7 +187,6 @@ const STYLES: Record<ProductKind, Style[]> = {
         { id: "market", name: "Market brights", swatch: ["#D7262E", "#F4C21A"] },
         { id: "solapur", name: "Red and green", swatch: ["#E0242B", "#1D8A3C"] },
         { id: "sunset", name: "Sunset", swatch: ["#E8601C", "#7A2A8A"] },
-        { id: "peacock", name: "Peacock", swatch: ["#1A8C9C", "#F2B418"] },
       ],
     },
     {
