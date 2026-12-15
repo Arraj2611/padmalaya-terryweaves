@@ -1,20 +1,36 @@
 // The sample slip: a buyer's shortlist, kept in the browser and sent as one WhatsApp message or email.
-import { ITEMS, type Item, type Product } from "./catalogue";
-
-type Items = Readonly<Record<string, Item>>;
+import { ITEMS, shadeByName, type Item, type Product, type Shade } from "./catalogue";
 import { waLink } from "./site";
 
-export type SlipLine = { id: string; shade: string; hex: string; sizes: string[]; qty: string };
+type Items = Readonly<Record<string, Item>>;
+
+export type SlipLine = { id: string; shade: string; hex: string; sizes: string[]; qty: string; /** A small picture in the chosen shade. */ thumb?: string };
 export const SLIP_KEY = "padmalaya-slip-v1";
 export const SLIP_MAX = 30;
 
 const NOUN: Partial<Record<string, string>> = { terry: "terry towel", napkins: "napkin" };
 
+const named = ([name, hex]: Shade) => `${name} ${hex}`;
+
+/** The colours a buyer picked, with the hex of each, so nobody has to guess what "Crimson" meant. */
+export function colourText(l: Pick<SlipLine, "id" | "shade" | "hex">, items: Items = ITEMS): string {
+  const it = items[l.id];
+  if (!it) return l.shade && l.hex ? `shade ${l.shade} ${l.hex}` : "";
+  const picked = shadeByName(it, l.shade || null);
+  const out: string[] = [];
+  if (picked) out.push(`shade ${named(picked)}`);
+  else if (l.hex) out.push(`shade ${l.shade} ${l.hex}`);
+  else if (it.shades && it.real) out.push(it.realName ? `shade ${it.realName} ${it.real[0]}` : `colours as shown ${it.real[0]} and ${it.real[1]}`);
+  if (it.yarns?.length) out.push(`${out.length ? "with" : "colours"} ${it.yarns.map(named).join(", ")}`);
+  return out.join(" ");
+}
+
 export function describeLine(l: SlipLine, items: Items = ITEMS): string {
   const it = items[l.id];
   const noun = it ? NOUN[it.kind] : undefined;
   const parts = [noun ? `${it!.name} ${noun}` : it?.name ?? l.id];
-  if (l.shade) parts.push(`shade ${l.shade}`);
+  const colours = colourText(l, items);
+  if (colours) parts.push(colours);
   if (l.sizes.length) parts.push(`size${l.sizes.length > 1 ? "s" : ""} ${l.sizes.join(", ")}`);
   if (l.qty) parts.push(`quantity ${l.qty}`);
   return parts.join(", ");
@@ -27,6 +43,7 @@ export function slipText(lines: readonly SlipLine[], items: Items = ITEMS): stri
 
 export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS) => waLink(slipText(lines, items));
 
+const THUMB = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** Reads a saved slip; anything unreadable or unknown is dropped, never thrown. */
@@ -52,6 +69,7 @@ export function parseSlip(raw: string | null, items: Items = ITEMS): SlipLine[] 
       hex: /^#[0-9a-f]{6}$/i.test(hex) ? hex : "",
       sizes: Array.isArray(o.sizes) ? o.sizes.filter((s): s is string => typeof s === "string").map((s) => s.slice(0, 20)).slice(0, 8) : [],
       qty: str(o.qty, 12),
+      ...(typeof o.thumb === "string" && o.thumb.length < 16000 && THUMB.test(o.thumb) ? { thumb: o.thumb } : {}),
     });
   }
   return out;

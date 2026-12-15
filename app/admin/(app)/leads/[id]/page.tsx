@@ -1,3 +1,4 @@
+import HexText from "@/components/admin/HexText";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLead } from "@/lib/admin/leads";
@@ -99,7 +100,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                       <span className={`feed-ic c-${a.channel.replace(/\s/g, "")}`}><Ic size={16} /></span>
                       <span className="feed-txt">
                         <b>{a.channel} <small>· {a.by.split("@")[0]}</small></b>
-                        {a.text && <span className="pre">{a.text}</span>}
+                        {a.text && <span className="pre"><HexText text={a.text} /></span>}
                       </span>
                       <span className="feed-side">
                         <time>{fmtTime(a.at)}</time>

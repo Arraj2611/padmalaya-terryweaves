@@ -55,15 +55,21 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
       <p className="cat-desc">{it.desc}{it.note ? ` ${it.note}` : ""}</p>
       {it.shades && (
         <div className="cat-grp">
-          <h3>Shade <span className="cat-shade-name">{shade ?? realName}</span></h3>
+          <h3>Shade <span className="cat-shade-name">{shade ?? realName}<code>{hex || (it.realName ? it.real?.[0] : it.real?.join(" · "))}</code></span></h3>
           <div className="cat-shades" role="radiogroup" aria-label="Shade">
             <button className="cat-sw cat-sw-as-shown" type="button" role="radio" aria-checked={!shade} aria-label={realName} title={realName}
-              onClick={() => onShade(null)} style={{ "--c1": it.real![0], "--c2": it.real![1] } as CSSProperties}><i /></button>
+              onClick={() => onShade(null)} style={{ "--c1": it.real?.[0] ?? "#C9CDDE", "--c2": it.real?.[1] ?? "#E6E8F1" } as CSSProperties}><i /></button>
             {it.shades.map(([n, h]) => (
-              <button key={n} className="cat-sw" type="button" role="radio" aria-checked={shade === n} aria-label={n} title={n} data-name={n}
+              <button key={n} className="cat-sw" type="button" role="radio" aria-checked={shade === n} aria-label={`${n}, ${h}`} title={`${n} ${h}`} data-name={n}
                 onClick={() => onShade(n)} style={{ "--c": h } as CSSProperties}><i /></button>
             ))}
           </div>
+        </div>
+      )}
+      {it.yarns && !it.shades && (
+        <div className="cat-grp">
+          <h3>Yarn colours</h3>
+          <ul className="cat-yarns">{it.yarns.map(([n, h]) => <li key={h}><i style={{ background: h }} />{n}<code>{h}</code></li>)}</ul>
         </div>
       )}
       <div className="cat-grp">
@@ -83,9 +89,25 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
           Ask on WhatsApp
         </a>
       </div>
-      {it.shades && <p className="cat-sh-note">Colours on screen are a guide only.</p>}
+      {(it.shades || it.yarns) && <p className="cat-sh-note">Colours on screen are a guide only.</p>}
     </div>
   );
+}
+
+/** A small picture of the cloth in the shade showing, for the slip. */
+function snapshot(cv: HTMLCanvasElement): string {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 144;
+    c.height = Math.max(1, Math.round((144 * cv.height) / cv.width));
+    const x = c.getContext("2d")!;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(cv, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/webp", 0.8);
+    return url.length < 16000 ? url : "";
+  } catch {
+    return "";
+  }
 }
 
 export default function Sheet({ state, onShade, onStep, onClose }: Props) {
@@ -152,7 +174,7 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
     Promise.all([loadImage(key), loadImage(mapSrc(it.map))])
       .then(([a, m]) => {
         if (my !== token.current) return;
-        dye.load(a, m, it.L!, hex);
+        dye.load(a, m, hex);
         loaded.current = key;
       })
       .catch(() => setGl(false));
@@ -237,7 +259,8 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   // add to the slip: the picture flies to the visible count, which then bumps
   const onAdd = (l: SlipLine) => {
     if (slip.length >= SLIP_MAX) return false;
-    addLine(l);
+    const thumb = l.hex && dyed ? snapshot(cvRef.current!) : "";
+    addLine(thumb ? { ...l, thumb } : l);
     const counts = [...document.querySelectorAll<HTMLElement>("[data-count]")];
     const bump = () => counts.forEach((c) => {
       c.classList.remove("cat-bump");
@@ -249,7 +272,7 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
     if (!target || !it || reducedMotion()) return bump(), true;
     const f = art.getBoundingClientRect(), t = target.getBoundingClientRect();
     const fl = document.createElement("img");
-    fl.src = imgSrc(it.img, 480);
+    fl.src = thumb || imgSrc(it.img, 480);
     fl.alt = "";
     fl.className = "cat-flyer";
     Object.assign(fl.style, { left: `${f.left + f.width * 0.3}px`, top: `${f.top + f.height * 0.3}px`, width: `${f.width * 0.4}px`, zIndex: "80" });

@@ -26,6 +26,9 @@ const clean = (v: unknown, max: number) =>
 const oneLine = (v: unknown, max: number) => clean(v, max).replace(/\s+/g, " ");
 const esc = (s: string) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+/** Message text as HTML, with a chip of the real colour before every hex. */
+const rich = (s: string) =>
+  esc(s).replace(/\n/g, "<br>").replace(/#[0-9A-F]{6}\b/gi, (h) => `<span style="display:inline-block;width:13px;height:13px;border:1px solid #C9CDDE;background:${h};vertical-align:-2px;margin:0 4px 0 2px">&nbsp;</span>${h}`);
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PHONE_RE = /^[+0-9 ()-]{8,20}$/;
 
@@ -40,7 +43,7 @@ export function parseEnquiry(b: Record<string, unknown>): Enquiry {
     quantity: oneLine(b.quantity, 40),
     orderRef: oneLine(b.orderRef, 60),
     topic: (TOPICS as readonly string[]).includes(String(b.topic)) ? String(b.topic) : "",
-    message: clean(b.message, 3000),
+    message: clean(b.message, 12000),
   };
 }
 
@@ -77,7 +80,7 @@ export function teamMail(f: Enquiry, isOrder: boolean, who: string) {
   <tr><td style="background:${isOrder ? C.indigo : C.deep};padding:18px 28px"><div style="font:bold 12px/1 Arial,sans-serif;letter-spacing:2px;color:${C.zari}">${label}</div><div style="font:400 21px/1.3 Georgia,'Times New Roman',serif;color:#ffffff;padding-top:8px">${esc(who)}</div><div style="font:13px/1.4 Arial,sans-serif;color:#C5CBE8;padding-top:6px">${isOrder ? "Sent a new order enquiry through the website." : "Wrote in through the website asking for help with an order."}</div></td></tr>
   <tr><td style="background:${C.gold};height:3px;line-height:3px;font-size:3px">&nbsp;</td></tr>
   <tr><td style="padding:22px 28px 6px"><table role="presentation" cellpadding="0" cellspacing="0">${rowHtml}</table></td></tr>
-  <tr><td style="padding:10px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton};border-left:3px solid ${C.gold}"><tr><td style="padding:14px 18px;font:15px/1.55 Arial,sans-serif;color:${C.ink}">${esc(f.message).replace(/\n/g, "<br>")}</td></tr></table></td></tr>
+  <tr><td style="padding:10px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cotton};border-left:3px solid ${C.gold}"><tr><td style="padding:14px 18px;font:15px/1.55 Arial,sans-serif;color:${C.ink}">${rich(f.message)}</td></tr></table></td></tr>
   <tr><td style="padding:20px 28px 4px;font:15px/1.5 Arial,sans-serif;color:${C.ink}"><b>Press Reply</b> to answer ${first}. Your reply goes straight to ${esc(f.email)}.</td></tr>
   <tr><td style="padding:12px 28px 8px">${btn("https://wa.me/" + waNumber(f.phone), "WhatsApp " + first, true)}${btn("tel:" + tel, "Call " + first, false)}</td></tr>
   <tr><td style="padding:10px 28px 22px;font:12px/1.5 Arial,sans-serif;color:${C.muted}">For your team only. ${first} has already been sent an automatic acknowledgement.</td></tr>
@@ -134,7 +137,7 @@ export function customerMail(f: Enquiry, isOrder: boolean) {
       <div style="font:bold 13px/1 Arial,sans-serif;letter-spacing:1px;color:${C.indigo};padding-bottom:8px">YOUR ${isOrder ? "ENQUIRY" : "MESSAGE"}</div>
       <table role="presentation" cellpadding="0" cellspacing="0">${rowHtml}</table>
       <div style="font:13px/1.4 Arial,sans-serif;color:${C.muted};padding:10px 0 4px">Details</div>
-      <div style="font:15px/1.55 Arial,Helvetica,sans-serif;color:${C.ink}">${esc(f.message).replace(/\n/g, "<br>")}</div>
+      <div style="font:15px/1.55 Arial,Helvetica,sans-serif;color:${C.ink}">${rich(f.message)}</div>
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:26px 32px 4px">

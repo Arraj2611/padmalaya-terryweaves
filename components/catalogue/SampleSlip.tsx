@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { enquiryProduct, slipText, waSlipLink } from "@/lib/slip";
 import { useCatalogue, useCatalogueData } from "./CatalogueProvider";
+import { shadeByName } from "@/lib/catalogue";
 import Pic from "./Pic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -137,12 +138,20 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
             slip.map((l, i) => {
               const it = ITEMS[l.id];
               const detail = [l.shade, l.sizes.join(", ")].filter(Boolean).join(" · ") || chapterOf(it).title;
+              const picked = shadeByName(it, l.shade || null);
+              const hexes = picked ? [picked[1]] : it.shades && it.real ? (it.realName ? [it.real[0]] : it.real) : (it.yarns ?? []).map(([, h]) => h);
               return (
                 <li className="cat-line" key={`${l.id}-${i}`}>
-                  <Pic base={it.img} w={it.w} h={it.h} alt="" sizes="64px" />
+                  {l.thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={l.thumb} alt="" />
+                  ) : (
+                    <Pic base={it.img} w={it.w} h={it.h} alt="" sizes="64px" />
+                  )}
                   <div>
                     <b>{it.name}</b>
-                    <small>{l.hex && <i className="cat-chip" style={{ background: l.hex }} />}{detail}</small>
+                    <small>{detail}</small>
+                    {hexes.length > 0 && <small className="cat-hexes">{hexes.map((h) => <span key={h}><i className="cat-chip" style={{ background: h }} />{h}</span>)}</small>}
                     <label className="cat-qty">
                       Quantity <input type="text" inputMode="numeric" data-q={i} value={l.qty} placeholder="e.g. 500" maxLength={12} onChange={(e) => setQty(i, e.target.value)} />
                     </label>

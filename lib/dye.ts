@@ -1,39 +1,60 @@
 // The live shade preview. The yarn map (see yarn.ts) says how much of each spot is yarn that takes dye and how white
 // the thread is; the shader swaps the yarn's colour and keeps its light and shade, so nothing of the first colour is
 // left in the folds, edges or border. A new shade wicks up from the hem like dye taking.
+import { dyeFor, hexRGB, type RGB } from "./dyebath";
 import { DYE_GLSL } from "./yarn";
 
 const VERT = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-const FRAG = `precision highp float;varying vec2 v;uniform sampler2D uImg,uMap;uniform vec2 uL,uPx;uniform vec4 uFrom,uTo;uniform float uProg;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D uImg,uMap;uniform vec2 uL,uPx;uniform vec4 uFrom,uTo;uniform vec3 uFromB,uToB; // the second towel takes its own dye
+uniform float uProg;
 ${DYE_GLSL}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),u.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x),u.y);}
 vec2 at(vec2 o){return texture2D(uMap,v+o*uPx).rg;}
 void main(){vec4 s=texture2D(uImg,v);vec3 c=s.rgb;
 vec2 m=(at(vec2(0.))*2.+at(vec2(.8,0.))+at(vec2(-.8,0.))+at(vec2(0.,.8))+at(vec2(0.,-.8)))/6.;
-float Lk=mod(floor(texture2D(uMap,v).b*255./8.+.01),2.)>.5?uL.y:uL.x;
-vec3 a=uFrom.a>.5?c:dyed(c,uFrom.rgb,m,Lk),b=uTo.a>.5?c:dyed(c,uTo.rgb,m,Lk);
+bool two=mod(floor(texture2D(uMap,v).b*255./8.+.01),2.)>.5;float Lk=two?uL.y:uL.x;
+vec3 a=uFrom.a>.5?c:dyed(c,two?uFromB:uFrom.rgb,m,Lk),b=uTo.a>.5?c:dyed(c,two?uToB:uTo.rgb,m,Lk);
 float fr=(1.-v.y)*.8+(n(v*vec2(110.,16.))*.6+n(v*vec2(22.,5.))*.4)*.2;
 float e=smoothstep(fr-.05,fr+.05,uProg*1.12);
 gl_FragColor=vec4(mix(a,b,e)*s.a,s.a);}`;
 
-type Vec4 = [number, number, number, number];
-/** A shade as a shader colour; alpha 1 means "as shown" (no dye). */
-const colour = (hex: string | null): Vec4 =>
-  hex ? [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255, 0] : [0, 0, 0, 1];
+/** A shade as one dye per towel, or null for the cloth as shown. */
+type Bath = { a: RGB; b: RGB } | null;
+
+/** The lightness of the body yarn on each towel, read from the picture itself (nearest pixels, so threads stay threads). */
+function readCloth(img: HTMLImageElement, map: HTMLImageElement): number[][] {
+  const W = 220, H = Math.round((W * img.naturalHeight) / img.naturalWidth), out: number[][] = [[], []];
+  const read = (im: HTMLImageElement) => {
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const x = c.getContext("2d", { willReadFrequently: true })!;
+    x.imageSmoothingEnabled = false;
+    x.drawImage(im, 0, 0, W, H);
+    return x.getImageData(0, 0, W, H).data;
+  };
+  const p = read(img), m = read(map);
+  for (let i = 0; i < p.length; i += 4)
+    if (p[i + 3] > 250 && m[i] > 240 && m[i + 1] < 20) out[(m[i + 2] >> 3) & 1].push((0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255);
+  // the dark seam between towels and the brightest rim are not the colour of the cloth
+  return out.map((v) => v.sort((a, b) => a - b).slice(Math.floor(v.length * 0.1), Math.ceil(v.length * 0.97)));
+}
 
 export class Dye {
-  private from: Vec4 = [0, 0, 0, 1];
-  private to: Vec4 = [0, 0, 0, 1];
+  private from: Bath = null;
+  private to: Bath = null;
+  private cloth: number[][] = [[], []];
+  private ref = [0.5, 0.5];
   private prog = 1;
   private raf = 0;
   private texA: WebGLTexture | null = null;
   private texB: WebGLTexture | null = null;
-  private u: Record<"uL" | "uPx" | "uFrom" | "uTo" | "uProg", WebGLUniformLocation | null>;
+  private u: Record<"uL" | "uPx" | "uFrom" | "uTo" | "uFromB" | "uToB" | "uProg", WebGLUniformLocation | null>;
 
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGLRenderingContext, prog: WebGLProgram) {
     const U = (k: string) => gl.getUniformLocation(prog, k);
-    this.u = { uL: U("uL"), uPx: U("uPx"), uFrom: U("uFrom"), uTo: U("uTo"), uProg: U("uProg") };
+    this.u = { uL: U("uL"), uPx: U("uPx"), uFrom: U("uFrom"), uTo: U("uTo"), uFromB: U("uFromB"), uToB: U("uToB"), uProg: U("uProg") };
     gl.uniform1i(U("uImg"), 0);
     gl.uniform1i(U("uMap"), 1);
   }
@@ -82,14 +103,24 @@ export class Dye {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform4fv(this.u.uFrom, this.from);
-    gl.uniform4fv(this.u.uTo, this.to);
+    const put = (b: Bath, a: WebGLUniformLocation | null, second: WebGLUniformLocation | null) => {
+      gl.uniform4f(a, b?.a[0] ?? 0, b?.a[1] ?? 0, b?.a[2] ?? 0, b ? 0 : 1);
+      gl.uniform3f(second, b?.b[0] ?? 0, b?.b[1] ?? 0, b?.b[2] ?? 0);
+    };
+    put(this.from, this.u.uFrom, this.u.uFromB);
+    put(this.to, this.u.uTo, this.u.uToB);
     gl.uniform1f(this.u.uProg, this.prog);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
+  private bath(hex: string | null): Bath {
+    if (!hex) return null;
+    const want = hexRGB(hex);
+    return { a: dyeFor(this.cloth[0], this.ref[0], want), b: dyeFor(this.cloth[1], this.ref[1], want) };
+  }
+
   /** Shows a new render, in a shade (hex) or as shown (null). */
-  load(img: HTMLImageElement, map: HTMLImageElement, L: readonly number[], hex: string | null) {
+  load(img: HTMLImageElement, map: HTMLImageElement, hex: string | null) {
     const gl = this.gl;
     cancelAnimationFrame(this.raf);
     if (this.texA) gl.deleteTexture(this.texA);
@@ -100,9 +131,11 @@ export class Dye {
     gl.bindTexture(gl.TEXTURE_2D, this.texA);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.texB);
-    gl.uniform2f(this.u.uL, L[0], L[1] ?? L[0]);
+    this.cloth = readCloth(img, map);
+    this.ref = this.cloth.map((v) => v[v.length >> 1] || 0.5);
+    gl.uniform2f(this.u.uL, this.ref[0], this.ref[1]);
     gl.uniform2f(this.u.uPx, 1 / map.naturalWidth, 1 / map.naturalHeight);
-    this.from = this.to = colour(hex);
+    this.from = this.to = this.bath(hex);
     this.prog = 1;
     this.resize();
   }
@@ -111,7 +144,7 @@ export class Dye {
   set(hex: string | null, animate: boolean) {
     cancelAnimationFrame(this.raf);
     this.from = this.to;
-    this.to = colour(hex);
+    this.to = this.bath(hex);
     if (!animate) {
       this.prog = 1;
       this.from = this.to;

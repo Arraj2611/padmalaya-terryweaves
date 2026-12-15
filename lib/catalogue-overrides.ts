@@ -48,6 +48,8 @@ function patched(it: Item, p: ItemPatch | undefined): Item {
     delete out.map;
     delete out.L;
     delete out.yarn;
+    delete out.yarns;
+    delete out.real; // measured from the old picture
     if (!p.alt) out.alt = `${out.name}: ${out.desc}`.slice(0, 240);
   }
   return out;

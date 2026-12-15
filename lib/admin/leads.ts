@@ -22,7 +22,7 @@ export async function createLead(input: LeadInput, by: string): Promise<Lead> {
 }
 
 function act(by: string, channel: string, text: string): Activity {
-  return { id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), by, channel, text: text.slice(0, 2000) };
+  return { id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), by, channel, text: text.slice(0, 12000) };
 }
 
 /** Saves the fields given, and logs stage changes. Returns null when the lead no longer exists. */
@@ -82,7 +82,7 @@ export type ImportResult = { added: number; updated: number; skipped: number };
 export async function importLeads(inputs: LeadInput[], by: string, source: string): Promise<ImportResult> {
   return update<LeadsDoc, ImportResult>(PATH, EMPTY_LEADS, (doc) => {
     const r: ImportResult = { added: 0, updated: 0, skipped: 0 };
-    for (const input of inputs.slice(0, 2000)) {
+    for (const input of inputs.slice(0, 12000)) {
       const match = doc.leads.find((l) => sameLead(l, input));
       if (match) {
         const fill: LeadInput = {};
@@ -119,7 +119,7 @@ export async function recordEnquiry(e: { name: string; company: string; email: s
       company: e.company || e.name, contact: e.name, email: e.email, mobile: e.phone, city: e.city ?? "",
       products: e.product ?? "", source, nextFollowUp: todayIST(), whatsappOk: "Yes",
     };
-    const text = `${e.type === "order" ? "Order enquiry" : "Website message"}: ${e.message}`.slice(0, 2000);
+    const text = `${e.type === "order" ? "Order enquiry" : "Website message"}: ${e.message}`.slice(0, 12000);
     await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
       const match = doc.leads.find((l) => sameLead(l, input));
       if (match) {

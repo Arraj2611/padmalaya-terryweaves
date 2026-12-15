@@ -12,7 +12,10 @@ export type Product = (typeof PRODUCTS)[number];
 export type Item = {
   id: string; kind: Kind; name: string; pile: string; desc: string; note?: string;
   img: string; w: number; h: number; alt: string;
+  /** The cloth's own two colours, measured from its picture. */
   real?: readonly [string, string]; realName?: string;
+  /** Yarns that stay as they are whatever the shade: motif, stripes. */
+  yarns?: readonly Shade[];
   map?: string; L?: readonly number[];
   /** Set when the item has a yarn map: threads across the picture, and how tousled its loops are. */
   yarn?: { grid: number; wild: number };
@@ -72,24 +75,24 @@ const B = (id: string, name: string, pile: string, desc: string, w: number, h: n
 });
 
 const TERRY: Item[] = [
-  T("velour-bloom", "Velour Bloom", "Sheared velour", "Sheared velour with tone-on-tone flowers, finished with a shiny Jacquard border in Daisy, Diamond or Rose.", 397, 349, [0.4711, 0.362], ["#619732", "#C92158"]),
-  T("peacock", "Peacock", "Feather motif", "A white peacock-feather paisley woven on a band of shiny stripes.", 399, 348, [0.4484, 0.665], ["#2A8CC5", "#DCA015"]),
-  T("waffle-floral", "Waffle Floral", "Waffle pile", "Waffle-check pile with a shiny floral scroll band between double rows of white beads.", 397, 349, [0.4569, 0.5843], ["#C83866", "#D07812"]),
-  T("leaf-panel", "Leaf Panel", "Leaf spray", "A pale panel of leaf sprays in the towel's own colour, outlined in maroon.", 397, 349, [0.467, 0.4313], ["#D54D3C", "#1882C0"]),
-  T("monogram", "Monogram", "Letter band", "A diagonal-rib body with a maroon-and-white candy-stripe band carrying a large shiny letter.", 395, 339, [0.444, 0.573], ["#509649", "#E78418"]),
-  T("crinkle-diamond", "Crinkle Diamond", "Crinkle pile", "Crinkled pile with shiny rib lines and a band of stacked diamonds.", 397, 338, [0.41, 0.7179], ["#D42C6E", "#E2B616"]),
-  T("madras-check", "Madras Check", "Windowpane", "Velour with a windowpane of red triple lines and white single lines.", 395, 337, [0.6725, 0.4197], ["#E39426", "#1073C1"]),
-  T("zigzag-brick", "Zigzag Brick", "Velour texture", "Sheared zigzags, a plain band between two shiny lines, and brick blocks at the end.", 392, 338, [0.4151, 0.7166], ["#D73A26", "#E0B308"]),
-  T("satin-tile", "Satin Tile", "Shiny squares", "A grid of shiny squares between two ladder strips.", 398, 353, [0.3751, 0.5965], ["#D12259", "#46AE7C"]),
-  T("satin-arrow", "Satin Arrow", "Arrow stripes", "Four shiny arrow-weave stripes across the end.", 401, 352, [0.4744, 0.4625], ["#DB5038", "#2985C4"]),
-  T("ladder-pique", "Ladder Piqué", "Piqué band", "A diamond-texture band between two openwork ladder lines, with a shiny hem.", 401, 353, [0.7163, 0.4251], ["#E2B90D", "#197CB7"]),
+  T("velour-bloom", "Velour Bloom", "Sheared velour", "Sheared velour with tone-on-tone flowers, finished with a shiny Jacquard border in Daisy, Diamond or Rose.", 397, 349, [0.4711, 0.362], ["#67A038", "#D52963"]),
+  T("peacock", "Peacock", "Feather motif", "A white peacock-feather paisley woven on a band of shiny stripes.", 399, 348, [0.4484, 0.665], ["#2F91C9", "#E2B01F"]),
+  T("waffle-floral", "Waffle Floral", "Waffle pile", "Waffle-check pile with a shiny floral scroll band between double rows of white beads.", 397, 349, [0.4569, 0.5843], ["#CE4974", "#D68A27"]),
+  T("leaf-panel", "Leaf Panel", "Leaf spray", "A pale panel of leaf sprays in the towel's own colour, outlined in maroon.", 397, 349, [0.467, 0.4313], ["#DB5643", "#268FCA"]),
+  T("monogram", "Monogram", "Letter band", "A diagonal-rib body with a maroon-and-white candy-stripe band carrying a large shiny letter.", 395, 339, [0.444, 0.573], ["#52994B", "#E18820"]),
+  T("crinkle-diamond", "Crinkle Diamond", "Crinkle pile", "Crinkled pile with shiny rib lines and a band of stacked diamonds.", 397, 338, [0.41, 0.7179], ["#DA367B", "#E5C222"]),
+  T("madras-check", "Madras Check", "Windowpane", "Velour with a windowpane of red triple lines and white single lines.", 395, 337, [0.6725, 0.4197], ["#ECAA38", "#1F85D0"]),
+  T("zigzag-brick", "Zigzag Brick", "Velour texture", "Sheared zigzags, a plain band between two shiny lines, and brick blocks at the end.", 392, 338, [0.4151, 0.7166], ["#DE432F", "#E6C517"]),
+  T("satin-tile", "Satin Tile", "Shiny squares", "A grid of shiny squares between two ladder strips.", 398, 353, [0.3751, 0.5965], ["#D82A62", "#5AC492"]),
+  T("satin-arrow", "Satin Arrow", "Arrow stripes", "Four shiny arrow-weave stripes across the end.", 401, 352, [0.4744, 0.4625], ["#E0573E", "#3293CE"]),
+  T("ladder-pique", "Ladder Piqué", "Piqué band", "A diamond-texture band between two openwork ladder lines, with a shiny hem.", 401, 353, [0.7163, 0.4251], ["#E8C515", "#268CC8"]),
 ];
 const NAPKINS: Item[] = [
-  N("ribbed-shine", "ribbed-shine", "Ribbed Shine", "Pile ribs", "Pile ribs with fine shiny lines running through them.", 498, 418, [0.4403, 0.5876], ["#E22D69", "#EE6D17"]),
-  N("zigzag-napkin", "zigzag-brick-napkin", "Zigzag Brick", "Sheared chevrons", "Sheared chevrons and a brick band, the napkin cousin of our Zigzag Brick towel.", 493, 419, [0.3402, 0.7399], ["#0C69C2", "#F1B806"]),
-  N("plain", "plain", "Plain", "Solid, pinstriped", "A bright solid with white pinstripe bands and a twill hem.", 477, 420, [0.3646, 0.681], ["#DC1E64", "#F0A206"]),
-  N("square", "square", "Square", "Raised blocks", "Raised three-bar blocks set in a checker.", 503, 420, [0.5446, 0.4555], ["#F16C1D", "#389632"]),
-  N("embroidered", "embroidered", "Embroidered", "Daisy chain", "Tonal stripes with an embroidered daisy chain.", 504, 424, [0.6723, 0.5864], ["#E4A714", "#3DA7DF"]),
+  N("ribbed-shine", "ribbed-shine", "Ribbed Shine", "Pile ribs", "Pile ribs with fine shiny lines running through them.", 498, 418, [0.4403, 0.5876], ["#DA3269", "#EA7A25"]),
+  N("zigzag-napkin", "zigzag-brick-napkin", "Zigzag Brick", "Sheared chevrons", "Sheared chevrons and a brick band, the napkin cousin of our Zigzag Brick towel.", 493, 419, [0.3402, 0.7399], ["#126CC8", "#F3C50E"]),
+  N("plain", "plain", "Plain", "Solid, pinstriped", "A bright solid with white pinstripe bands and a twill hem.", 477, 420, [0.3646, 0.681], ["#DF1F66", "#F0AE11"]),
+  N("square", "square", "Square", "Raised blocks", "Raised three-bar blocks set in a checker.", 503, 420, [0.5446, 0.4555], ["#EB7223", "#44A43F"]),
+  N("embroidered", "embroidered", "Embroidered", "Daisy chain", "Tonal stripes with an embroidered daisy chain.", 504, 424, [0.6723, 0.5864], ["#E6AE19", "#46B8E4"]),
 ];
 const BOUQUETS: Item[] = [
   B("pastel", "Pastel Basket", "Roses and lilies", "Napkin roses and napkin lilies with pearl centres, in pastel shades, wrapped in cellophane in a wicker basket.", 928, 1124),
@@ -99,7 +102,7 @@ const BOUQUETS: Item[] = [
 ];
 const BATH: Item[] = [
   { id: "robe", kind: "bath", name: "Bath Robes", pile: "White terry", desc: "White terry robes with a shawl collar, a belt and two patch pockets, cut generously for hotel guests.", img: "robe", map: "m-robe", yarn: yarn(170), w: 840, h: 2000, alt: "A white terry bath robe on a wooden hanger, with a shawl collar, a tied belt and two patch pockets", sizesText: "Sizes to order", product: "Bath robes" },
-  { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, yarn: yarn(210), L: [0.2602], real: ["#1A4AD6", "#1A4AD6"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
+  { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, yarn: yarn(210), L: [0.2602], real: ["#1E45C3", "#1E45C3"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
   { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", map: "m-bath-set", yarn: yarn(260), w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 2754, 3060 and 3672", product: "More than one" },
 ];
 const JACQUARD: Item = {
@@ -120,7 +123,7 @@ const GROUNDS = {
 } as const satisfies Record<string, Shade>;
 const J = (id: string, name: string, pile: string, desc: string, L: number, ground: Shade, motif: string, shades: readonly Shade[], alt: string): Item => ({
   id: `jacquard-${id}`, kind: "jacquard", name, pile, desc, img: `j-${id}`, map: `m-j-${id}`, yarn: yarn(230), w: 960, h: 1000, L: [L],
-  real: [ground[1], motif], realName: ground[0], shades, alt, sizes: JACQUARD.sizes, product: "Jacquard chaddars",
+  real: [ground[1], motif], realName: ground[0], yarns: [[motif === "#FFB02E" ? "Golden Orange" : "Cream", motif]], shades, alt, sizes: JACQUARD.sizes, product: "Jacquard chaddars",
 });
 const JACQUARDS: Item[] = [
   J("lattice", "Flower Lattice", "Flowers in a diamond trellis", "Eight-petal flowers set in a trellis of leaves and diamonds, with SOLAPUR woven into the border.", 0.2846, GROUNDS.royal, "#F3E4C6",
@@ -138,14 +141,18 @@ const P = (id: string, name: string, pile: string, desc: string, real: Real, ext
 });
 /** Patta is everyday and floor cloth: deep, earthy shades only. No sky blue, teal, pink or light green (Master, 15 Dec 2026). */
 const PATTA_GROUNDS: readonly Shade[] = [["Rust", "#A0421A"], ["Navy", "#1B2F6B"], ["Bottle Green", "#0C3B2A"]];
+const Y = {
+  mustard: ["Mustard", "#D4981F"], red: ["Brick Red", "#9C201C"], plum: ["Plum", "#51205F"], magenta: ["Deep Magenta", "#9C1B55"],
+  navy: ["Navy", "#1B2F6B"], rust: ["Rust", "#AE4F19"], green: ["Bottle Green", "#0C3B2A"], maroon: ["Maroon", "#7F1831"],
+} as const satisfies Record<string, Shade>;
 const PATTAS: Item[] = [
   P("border", "Border Band", "Solid body, striped band", "One deep colour from edge to edge, with a band of mustard, navy, red and bottle green stripes near each end.", ["#7F1831", "#D4981F"],
-    { L: [0.2261], realName: "Maroon", shades: PATTA_GROUNDS }),
-  P("rainbow", "Rainbow Stripe", "All-over stripes", "Mustard, brick red, plum, deep magenta, navy, rust and bottle green bands, with thin mustard pinstripes between them.", ["#9C1B55", "#1B2F6B"]),
-  P("market", "Market Stripe", "All-over stripes", "Wide brick red, plum, rust, navy, bottle green and mustard bands, with thin mustard pinstripes between them.", ["#9C201C", "#51205F"]),
-  P("sunset", "Sunset Stripe", "All-over stripes", "Rust, maroon, mustard, plum and brick red bands, with thin mustard pinstripes between them.", ["#AE4F19", "#7F1831"]),
-  P("navy", "Navy Stripe", "All-over stripes", "Navy and maroon bands with mustard and rust, and thin mustard pinstripes between them.", ["#1B2F6B", "#7F1831"]),
-  P("redgreen", "Red & Green Stripe", "All-over stripes", "Brick red and bottle green bands with mustard and rust, and thin mustard pinstripes between them.", ["#9C201C", "#0C3B2A"]),
+    { L: [0.2261], realName: "Maroon", shades: PATTA_GROUNDS, yarns: [Y.mustard, Y.navy, Y.red, Y.green] }),
+  P("rainbow", "Rainbow Stripe", "All-over stripes", "Mustard, brick red, plum, deep magenta, navy, rust and bottle green bands, with thin mustard pinstripes between them.", ["#9C1B55", "#1B2F6B"], { yarns: [Y.mustard, Y.red, Y.plum, Y.magenta, Y.navy, Y.rust, Y.green] }),
+  P("market", "Market Stripe", "All-over stripes", "Wide brick red, plum, rust, navy, bottle green and mustard bands, with thin mustard pinstripes between them.", ["#9C201C", "#51205F"], { yarns: [Y.red, Y.plum, Y.rust, Y.navy, Y.green, Y.mustard] }),
+  P("sunset", "Sunset Stripe", "All-over stripes", "Rust, maroon, mustard, plum and brick red bands, with thin mustard pinstripes between them.", ["#AE4F19", "#7F1831"], { yarns: [Y.rust, Y.maroon, Y.mustard, Y.plum, Y.red] }),
+  P("navy", "Navy Stripe", "All-over stripes", "Navy and maroon bands with mustard and rust, and thin mustard pinstripes between them.", ["#1B2F6B", "#7F1831"], { yarns: [Y.navy, Y.maroon, Y.mustard, Y.rust] }),
+  P("redgreen", "Red & Green Stripe", "All-over stripes", "Brick red and bottle green bands with mustard and rust, and thin mustard pinstripes between them.", ["#9C201C", "#0C3B2A"], { yarns: [Y.red, Y.green, Y.mustard, Y.rust, Y.navy] }),
 ];
 
 export const CHAPTERS: readonly Chapter[] = [
