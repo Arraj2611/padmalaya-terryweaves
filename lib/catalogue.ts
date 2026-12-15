@@ -210,3 +210,15 @@ export const chapterIn = (chapters: readonly Chapter[], item: Item): Chapter => 
 export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;
+
+const PRODUCT_NAME: Partial<Record<Kind, string>> = {
+  terry: "Terry Towel", napkins: "Napkin", bouquets: "Napkin Bouquet", jacquard: "Jacquard Chaddar", patta: "Patta Chaddar",
+};
+/** What we sell first, then the design: "Patta Chaddar (Border Band)", "Bath Robe (Waffle)". Used wherever a quote is written. */
+export function fullName(it: Pick<Item, "id" | "kind" | "name">): string {
+  if (it.id === it.kind) return it.name; // the group picture that opens a chaddar chapter
+  const robe = it.kind === "bath" && it.name.match(/^(.+) Robe$/);
+  if (robe) return `Bath Robe (${robe[1]})`;
+  const product = PRODUCT_NAME[it.kind];
+  return product ? `${product} (${it.name})` : it.name;
+}

@@ -1,5 +1,5 @@
 // The sample slip: a buyer's shortlist, kept in the browser and sent as one WhatsApp message or email.
-import { ITEMS, shadeByName, type Item, type Product, type Shade } from "./catalogue";
+import { ITEMS, fullName, shadeByName, type Item, type Product, type Shade } from "./catalogue";
 import { sharePath } from "./deeplink";
 import { SITE, waLink } from "./site";
 
@@ -9,7 +9,6 @@ export type SlipLine = { id: string; shade: string; hex: string; sizes: string[]
 export const SLIP_KEY = "padmalaya-slip-v1";
 export const SLIP_MAX = 30;
 
-const NOUN: Partial<Record<string, string>> = { terry: "terry towel", napkins: "napkin" };
 
 const named = ([name, hex]: Shade) => `${name} ${hex}`;
 
@@ -28,8 +27,7 @@ export function colourText(l: Pick<SlipLine, "id" | "shade" | "hex">, items: Ite
 
 export function describeLine(l: SlipLine, items: Items = ITEMS): string {
   const it = items[l.id];
-  const noun = it ? NOUN[it.kind] : undefined;
-  const parts = [noun ? `${it!.name} ${noun}` : it?.name ?? l.id];
+  const parts = [it ? fullName(it) : l.id];
   const colours = colourText(l, items);
   if (colours) parts.push(colours);
   if (l.sizes.length) parts.push(`size${l.sizes.length > 1 ? "s" : ""} ${l.sizes.join(", ")}`);
@@ -42,15 +40,12 @@ export function slipText(lines: readonly SlipLine[], items: Items = ITEMS): stri
   return `Hello Padmalaya Terryweaves, I'd like a quote for these, from your online catalogue:\n\n${list}\n\nThank you.`;
 }
 
-const KIND: Record<Item["kind"], string> = {
-  terry: "Terry towel", napkins: "Napkin", bouquets: "Napkin bouquet", bath: "Bath linen", jacquard: "Jacquard chaddar", patta: "Patta chaddar",
-};
 const LINKS_MAX = 8; // a longer slip leaves the links out, so the message stays readable
 
 /** One design as WhatsApp shows it: the name in bold, a line for each choice, and a link that brings a picture of it. */
 function waBlock(l: SlipLine, items: Items, n: number, link: boolean): string {
   const it = items[l.id], picked = it && shadeByName(it, l.shade || null);
-  const out = [`${n ? `${n}. ` : ""}*${it?.name ?? l.id}*${it && it.id !== it.kind ? ` (${KIND[it.kind]})` : ""}`];
+  const out = [`${n ? `${n}. ` : ""}*${it ? fullName(it) : l.id}*`];
   if (picked) out.push(`Colour: ${named(picked)}`);
   else if (it?.shades && it.real) out.push(it.realName ? `Colour: ${it.realName} ${it.real[0]}` : `Colours: as shown, ${it.real[0]} and ${it.real[1]}`);
   if (it?.yarns?.length) out.push(`${it.shades ? "Stripes" : "Yarns"}: ${it.yarns.map(named).join(", ")}`);

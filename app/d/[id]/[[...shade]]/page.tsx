@@ -2,7 +2,7 @@
 // from here; a person who taps it goes straight on to the design in the catalogue.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ITEMS, imgSrc, type Item } from "@/lib/catalogue";
+import { ITEMS, fullName, imgSrc, type Item } from "@/lib/catalogue";
 import { itemsOf } from "@/lib/catalogue-overrides";
 import { getChapters } from "@/lib/catalogue-live";
 import { cardPath, deepLinkSearch, shadeBySlug, sharePath, slug } from "@/lib/deeplink";
@@ -25,7 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const f = await find(props);
   if (!f) return {};
   const { it, shade } = f;
-  const title = `${it.name}${shade ? ` in ${shade}` : ""} | Padmalaya Terryweaves`;
+  const title = `${fullName(it)}${shade ? ` in ${shade}` : ""} | Padmalaya Terryweaves`;
   // the cards are drawn from the built-in pictures; a design with a new photo from the admin shows that photo
   const ours = ITEMS[it.id]?.img === it.img && ITEMS[it.id]?.name === it.name;
   const image = ours ? { url: cardPath(it.id, shade), width: 800, height: 420, alt: it.alt } : { url: imgSrc(it.img, 960), width: it.w, height: it.h, alt: it.alt };
@@ -39,5 +39,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function DesignLink(props: Props) {
   const f = await find(props);
   if (!f) notFound();
-  return <Go href={`/catalogue${deepLinkSearch(f.it.id, f.shade)}`} name={f.it.name} />;
+  return <Go href={`/catalogue${deepLinkSearch(f.it.id, f.shade)}`} name={fullName(f.it)} />;
 }
