@@ -1,3 +1,4 @@
+import SubmitButton from "./SubmitButton";
 import { GRADES, SEGMENTS, STAGES, WHATSAPP_OK, type Lead } from "@/lib/admin/leads-model";
 
 type F = keyof Lead;
@@ -40,7 +41,7 @@ export default function LeadForm({ lead, action, submit }: { lead?: Lead; action
       {AREA.map(([k, label]) => (
         <label key={k} className="wide">{label}<textarea name={k} defaultValue={v(k)} rows={k === "flag" ? 2 : 4} /></label>
       ))}
-      <div className="wide"><button className="adm-btn" type="submit">{submit}</button></div>
+      <div className="wide"><SubmitButton className="adm-btn">{submit}</SubmitButton></div>
     </form>
   );
 }

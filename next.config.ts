@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // going back to an admin page seen in the last 20 s is instant; any save clears this
+  experimental: { staleTimes: { dynamic: 20 } },
   async headers() {
     return [
       {

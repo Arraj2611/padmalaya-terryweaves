@@ -1,11 +1,22 @@
 import "server-only";
-import { readJson, update } from "./store";
+import { cookies } from "next/headers";
+import { readRecent, update } from "./store";
 import { EMPTY_LEADS, addSlip, applyInput, attachSlip, confirmSlip, hotValue, isHot, logMany, logOn, newActivity, newLead, reopen, sameLead, slipNeverCame, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult, type WhatsAppSlip } from "./leads-model";
 
 const PATH = "crm/leads.json";
 
 export async function listLeads(): Promise<Lead[]> {
-  return (await readJson<LeadsDoc>(PATH, EMPTY_LEADS)).data.leads;
+  // Read fresh, except in the moment after a save, when this server still holds exactly what it wrote.
+  const since = Number((await cookies()).get(REV)?.value) || 0;
+  return (await readRecent<LeadsDoc>(PATH, EMPTY_LEADS, 2_000, since)).leads;
+}
+
+const REV = "pt_rev";
+/** A save from the admin. Notes when it happened, so your next page never shows the leads as they were before it. */
+async function change<R>(f: (doc: LeadsDoc) => R): Promise<R> {
+  const r = await update<LeadsDoc, R>(PATH, EMPTY_LEADS, f);
+  (await cookies()).set(REV, String(Date.now() - 1), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/admin", maxAge: 600 });
+  return r;
 }
 
 export async function getLead(id: string): Promise<Lead | null> {
@@ -13,8 +24,10 @@ export async function getLead(id: string): Promise<Lead | null> {
 }
 
 export async function createLead(input: LeadInput, by: string): Promise<Lead> {
-  return update<LeadsDoc, Lead>(PATH, EMPTY_LEADS, (doc) => {
+  return change((doc) => {
     const l = newLead(input);
+    const twin = doc.leads.find((x) => Date.now() - Date.parse(x.createdAt) < 60_000 && x.company === l.company && x.contact === l.contact && x.mobile === l.mobile);
+    if (twin) return twin; // the button pressed twice
     l.activity.push(newActivity(by, "Note", "Lead added"));
     doc.leads.push(l);
     return l;
@@ -23,7 +36,7 @@ export async function createLead(input: LeadInput, by: string): Promise<Lead> {
 
 /** Saves the fields given, and logs stage changes. Returns null when the lead no longer exists. */
 export async function saveLead(id: string, input: LeadInput, by: string): Promise<Lead | null> {
-  return update<LeadsDoc, Lead | null>(PATH, EMPTY_LEADS, (doc) => {
+  return change((doc) => {
     const l = doc.leads.find((x) => x.id === id);
     if (!l) return null;
     const stage = l.stage;
@@ -36,7 +49,7 @@ export async function saveLead(id: string, input: LeadInput, by: string): Promis
 
 /** Logs a contact or a note; a contact also sets last contact and, if given, the next follow-up. */
 export async function logActivity(id: string, a: Contact, by: string) {
-  return update<LeadsDoc, Lead | null>(PATH, EMPTY_LEADS, (doc) => {
+  return change((doc) => {
     const l = doc.leads.find((x) => x.id === id);
     if (!l) return null;
     logOn(l, a, by);
@@ -47,19 +60,19 @@ export async function logActivity(id: string, a: Contact, by: string) {
 /** One message logged on many leads, in a single save. */
 export async function logManyLeads(ids: string[], a: Contact, by: string): Promise<ManyResult & { batch: string }> {
   const batch = crypto.randomUUID().slice(0, 12);
-  return { ...(await update<LeadsDoc, ManyResult>(PATH, EMPTY_LEADS, (doc) => logMany(doc.leads, ids, a, by, batch))), batch };
+  return { ...(await change((doc) => logMany(doc.leads, ids, a, by, batch))), batch };
 }
-export const undoManyLeads = (batch: string) => update<LeadsDoc, number>(PATH, EMPTY_LEADS, (doc) => undoMany(doc.leads, batch));
+export const undoManyLeads = (batch: string) => change((doc) => undoMany(doc.leads, batch));
 
 export async function deleteActivity(id: string, activityId: string) {
-  await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
+  await change((doc) => {
     const l = doc.leads.find((x) => x.id === id);
     if (l) l.activity = l.activity.filter((a) => a.id !== activityId);
   });
 }
 
 export async function deleteLead(id: string) {
-  await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
+  await change((doc) => {
     doc.leads = doc.leads.filter((l) => l.id !== id);
   });
 }
@@ -68,7 +81,7 @@ export type ImportResult = { added: number; updated: number; skipped: number };
 
 /** Adds new leads; a row matching an existing lead fills only its empty fields (never overwrites your edits). */
 export async function importLeads(inputs: LeadInput[], by: string, source: string): Promise<ImportResult> {
-  return update<LeadsDoc, ImportResult>(PATH, EMPTY_LEADS, (doc) => {
+  return change((doc) => {
     const r: ImportResult = { added: 0, updated: 0, skipped: 0 };
     for (const input of inputs.slice(0, 12000)) {
       const match = doc.leads.find((l) => sameLead(l, input));
@@ -137,7 +150,7 @@ export async function recordSlip(s: WhatsAppSlip) {
   }
 }
 export const confirmSlipLead = (id: string, who: { name: string; phone: string }, by: string) =>
-  update<LeadsDoc, string | null>(PATH, EMPTY_LEADS, (doc) => confirmSlip(doc.leads, id, who, by));
+  change((doc) => confirmSlip(doc.leads, id, who, by));
 export const attachSlipTo = (id: string, code: string, by: string) =>
-  update<LeadsDoc, ReturnType<typeof attachSlip>>(PATH, EMPTY_LEADS, (doc) => attachSlip(doc.leads, id, code, by));
-export const slipNeverCameLead = (id: string, by: string) => update<LeadsDoc, boolean>(PATH, EMPTY_LEADS, (doc) => slipNeverCame(doc.leads, id, by));
+  change((doc) => attachSlip(doc.leads, id, code, by));
+export const slipNeverCameLead = (id: string, by: string) => change((doc) => slipNeverCame(doc.leads, id, by));

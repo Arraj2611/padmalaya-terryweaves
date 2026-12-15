@@ -430,3 +430,41 @@ details[open].fold > summary::after, details[open].adm-card > summary::after { c
 .slip-form { display: flex; gap: 8px; }
 .slip-form input[name="code"] { flex: 1; min-width: 0; }
 .slip-form .btn { min-height: 48px; flex: none; }
+
+/* every tap answers at once */
+.spin, .link-busy.on { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; flex: none; animation: adm-spin .7s linear infinite; }
+.adm-link-btn .spin { width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+.is-busy { opacity: .75; cursor: progress; }
+.link-busy { display: none; opacity: .7; }
+.link-busy.on { display: inline-block; width: 13px; height: 13px; margin-left: 6px; }
+.side-nav .link-busy.on { margin-left: auto; }
+.tabbar a { position: relative; }
+.tabbar .link-busy.on { position: absolute; top: 4px; right: calc(50% - 22px); width: 9px; height: 9px; margin: 0; }
+@keyframes adm-spin { to { transform: rotate(1turn); } }
+.btn:active, .adm-btn:active, .qchip:active, .lrow:active, .lcard-main:active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) { .spin, .link-busy.on { animation-duration: 2.4s; } }
+
+/* a sample slip in the history */
+.feed li { min-width: 0; }
+.slip-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 8px 0 4px; }
+.slip-row { display: flex; gap: 14px; padding: 10px; border: 1px solid #E3E6EF; border-radius: 12px; background: #FBFBFD; color: var(--ink); font-size: 14px; }
+.slip-row img, .slip-noimg { display: block; width: 92px; height: 92px; border-radius: 8px; object-fit: cover; background: #EEF0F6; flex: none; }
+.slip-facts { flex: 1; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.slip-fact { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+.slip-fact em { font-style: normal; color: var(--muted); }
+.slip-fact > span { display: flex; flex-wrap: wrap; gap: 3px 12px; min-width: 0; overflow-wrap: anywhere; }
+.slip-name { font-weight: 600; font-size: 15px; color: var(--indigo) !important; text-decoration: none; }
+a.slip-name:hover { text-decoration: underline; }
+.sw { white-space: nowrap; } .sw small { color: var(--muted); }
+.sw i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; margin-right: 5px; vertical-align: -2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+@media (max-width: 640px) {
+  /* the slip gets the full width, under the name and time */
+  .feed li:has(.slip-list) { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 4px 12px; }
+  .feed li:has(.slip-list) .feed-ic { grid-row: 1 / span 2; }
+  .feed li:has(.slip-list) .feed-txt { display: contents; }
+  .feed li:has(.slip-list) .feed-txt > :not(.slip-list) { grid-column: 2; }
+  .feed li:has(.slip-list) .feed-side { grid-column: 3; grid-row: 1 / span 2; }
+  .slip-list { grid-column: 1 / -1; }
+  .slip-row { gap: 11px; padding: 9px; } .slip-row img, .slip-noimg { width: 78px; height: 78px; }
+  .slip-fact { grid-template-columns: 58px minmax(0, 1fr); }
+}

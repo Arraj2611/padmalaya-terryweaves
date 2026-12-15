@@ -138,7 +138,9 @@ export type Contact = { channel: string; text: string; next?: string; stage?: st
 /** Logs a contact or a note on a lead; a contact also sets last contact and moves a new lead to Contacted. */
 export function logOn(l: Lead, a: Contact, by: string) {
   const text = a.text.trim() || (a.channel === "Note" ? "" : `${a.channel} contact`);
-  if (text) l.activity.push(newActivity(by, a.channel, text));
+  // the same thing from the same person within a minute is one tap pressed twice
+  const twice = l.activity.some((x) => x.by === by && x.channel === a.channel && x.text === text && Date.now() - Date.parse(x.at) < 60_000);
+  if (text && !twice) l.activity.push(newActivity(by, a.channel, text));
   if (a.channel !== "Note") {
     l.lastContact = todayIST();
     l.lastContactBy = a.channel;
@@ -293,6 +295,7 @@ export function attachSlip(leads: Lead[], id: string, code: string, by: string):
 export function slipNeverCame(leads: Lead[], id: string, by: string): boolean {
   const l = leads.find((x) => x.id === id);
   if (!l) return false;
+  if (!isUnconfirmed(l)) return true;
   l.flag = "";
   logOn(l, { channel: "Note", text: NEVER_CAME, stage: "Lost", next: "" }, by);
   return true;
@@ -302,6 +305,7 @@ export function slipNeverCame(leads: Lead[], id: string, by: string): boolean {
 export function confirmSlip(leads: Lead[], id: string, who: { name: string; phone: string }, by: string): string | null {
   const l = leads.find((x) => x.id === id);
   if (!l) return null;
+  if (!isUnconfirmed(l)) return l.id; // already answered: a second press changes nothing
   const mobile = phone(who.phone) || l.mobile, name = who.name.trim() || l.contact;
   const known = leads.find((x) => x.id !== id && !isUnconfirmed(x) && sameLead(x, { mobile }));
   if (known) {

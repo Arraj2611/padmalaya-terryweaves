@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Due, Lead } from "@/lib/admin/leads-model";
 import Avatar from "./Avatar";
 import { IChevron } from "./icons";
+import LinkBusy from "./LinkBusy";
 import { DueBadge, HotBadge } from "./ui";
 
 /** One tappable lead line: avatar, name, who and where, when it's due. */
@@ -17,6 +18,7 @@ export default function LeadRow({ l, due, href }: { l: Lead; due: Due; href?: st
         </span>
         <HotBadge l={l} />
         <DueBadge due={due} date={l.nextFollowUp} />
+        <LinkBusy />
         <IChevron className="lrow-go" size={18} />
       </Link>
     </li>

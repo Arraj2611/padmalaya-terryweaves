@@ -237,4 +237,24 @@ describe("WhatsApp slips", () => {
     const l = Array.from({ length: UNCONFIRMED_MAX }, () => newLead({ company: "x", flag: "Not confirmed: x" }));
     expect(addSlip(l, slip())).toBe("full");
   });
+
+  it("answers a slip once, however many times the button is pressed", () => {
+    const l: Lead[] = [];
+    addSlip(l, { ref: "PT-7K3QX", text: "1. Peacock", name: "", phone: "", products: "" });
+    const id = l[0].id, press = () => confirmSlip(l, id, { name: "Asha", phone: "9876543210" }, "me");
+    expect([press(), press(), press()]).toEqual([id, id, id]);
+    expect(l[0].activity.filter((a) => a.text === "Slip arrived on WhatsApp").length).toBe(1);
+    expect(slipNeverCame(l, id, "me")).toBe(true);
+    expect([l[0].stage, l[0].activity.length]).toEqual(["Requirement captured", 3]);
+  });
+  it("logs the same words from the same person once a minute, and different ones every time", () => {
+    const l = newLead({ company: "A" });
+    for (const text of ["Sent catalogue", "Sent catalogue", "Called"]) logOn(l, { channel: "Call", text }, "me");
+    logOn(l, { channel: "Call", text: "Called" }, "you");
+    const said = () => l.activity.map((a) => a.text).filter((t) => !t.startsWith("Stage: "));
+    expect(said()).toEqual(["Sent catalogue", "Called", "Called"]);
+    l.activity[0].at = new Date(Date.now() - 61_000).toISOString();
+    logOn(l, { channel: "Call", text: "Sent catalogue" }, "me");
+    expect(said().length).toBe(4);
+  });
 });

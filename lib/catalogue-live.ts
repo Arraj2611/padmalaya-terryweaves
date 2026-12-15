@@ -2,12 +2,12 @@ import "server-only";
 // The catalogue the public pages render: built-in data plus the admin's changes from the private store.
 import type { Chapter } from "./catalogue";
 import { EMPTY_OVERRIDES, buildChapters, type Overrides } from "./catalogue-overrides";
-import { StoreMissing, readJson } from "./admin/store";
+import { StoreMissing, readData } from "./admin/store";
 
 export const OVERRIDES_PATH = "catalogue/overrides.json";
 
 export async function loadOverrides(): Promise<Overrides> {
-  return (await readJson<Overrides>(OVERRIDES_PATH, EMPTY_OVERRIDES)).data;
+  return readData<Overrides>(OVERRIDES_PATH, EMPTY_OVERRIDES);
 }
 
 /**

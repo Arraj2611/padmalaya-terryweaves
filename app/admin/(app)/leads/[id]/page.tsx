@@ -1,10 +1,12 @@
-import HexText from "@/components/admin/HexText";
+import SlipCard from "@/components/admin/SlipCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLead } from "@/lib/admin/leads";
+import { slipItems } from "@/lib/admin/catalogue-admin";
 import { CHANNELS, STAGES, dueState, isUnconfirmed, todayIST, waTo } from "@/lib/admin/leads-model";
 import LeadForm from "@/components/admin/LeadForm";
 import { DueBadge, HotBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
+import SubmitButton from "@/components/admin/SubmitButton";
 import Avatar from "@/components/admin/Avatar";
 import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
 import { attachSlipAction, deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction, slipAction } from "../../../actions";
@@ -20,7 +22,7 @@ function splitEmail(draft: string) {
 
 export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const l = await getLead(id);
+  const [l, items] = await Promise.all([getLead(id), slipItems()]);
   if (!l) notFound();
   const today = todayIST();
   const canWa = l.whatsappOk !== "No";
@@ -69,8 +71,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <label>Name<input name="name" defaultValue={l.contact} autoComplete="off" /></label>
             <label>Their WhatsApp number<input name="phone" type="tel" inputMode="tel" defaultValue={l.mobile} autoComplete="off" /></label>
             <div className="wide adm-acts">
-              <button className="btn" type="submit" name="answer" value="yes">Yes, it arrived</button>
-              <button className="btn quiet" type="submit" name="answer" value="no">It never came</button>
+              <SubmitButton className="btn" name="answer" value="yes">Yes, it arrived</SubmitButton>
+              <SubmitButton className="btn quiet" name="answer" value="no">It never came</SubmitButton>
             </div>
           </form>
           <p className="hint">If that number is already a lead, the slip moves onto it.</p>
@@ -110,7 +112,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </label>
               <label>Next follow-up<input type="date" name="next" defaultValue={l.nextFollowUp > today ? l.nextFollowUp : plus3} /></label>
               <label className="wide">What happened<textarea name="text" rows={3} placeholder="Sent catalogue, asked for 400 GSM samples…" /></label>
-              <div className="wide"><button className="btn" type="submit">Log it</button></div>
+              <div className="wide"><SubmitButton className="btn">Log it</SubmitButton></div>
             </form>
           </section>
           {!isUnconfirmed(l) && (
@@ -119,7 +121,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <form action={attachSlipAction} className="slip-form">
                 <input type="hidden" name="id" value={l.id} />
                 <input name="code" required aria-label="Slip number" placeholder="PT-7K3QX, or paste their message" autoComplete="off" autoCapitalize="characters" />
-                <button className="btn" type="submit">Attach</button>
+                <SubmitButton className="btn" busy="Attaching…">Attach</SubmitButton>
               </form>
             </section>
           )}
@@ -134,14 +136,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                       <span className={`feed-ic c-${a.channel.replace(/\s/g, "")}`}><Ic size={16} /></span>
                       <span className="feed-txt">
                         <b>{a.channel} <small>· {a.by.split("@")[0]}</small></b>
-                        {a.text && <span className="pre"><HexText text={a.text} /></span>}
+                        {a.text && <SlipCard text={a.text} items={items} />}
                       </span>
                       <span className="feed-side">
                         <time>{fmtTime(a.at)}</time>
                         <form action={deleteActivityAction}>
                           <input type="hidden" name="id" value={l.id} />
                           <input type="hidden" name="activity" value={a.id} />
-                          <button className="adm-link-btn" type="submit">Remove</button>
+                          <SubmitButton className="adm-link-btn" busy="Removing…">Remove</SubmitButton>
                         </form>
                       </span>
                     </li>
@@ -181,7 +183,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <form action={deleteLeadAction} className="adm-acts">
           <input type="hidden" name="id" value={l.id} />
           <label className="muted">Type delete to confirm <input name="confirm" autoComplete="off" /></label>
-          <button className="btn danger" type="submit">Delete for good</button>
+          <SubmitButton className="btn danger">Delete for good</SubmitButton>
         </form>
       </details>
       <p className="hint" style={{ marginTop: 14 }}>Added {fmtTime(l.createdAt)}, last changed {fmtTime(l.updatedAt)}.</p>

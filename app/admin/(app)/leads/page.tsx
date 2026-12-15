@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listLeads } from "@/lib/admin/leads";
 import { GRADES, SEGMENTS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
 import { filterFrom, filterLeads, filterQuery } from "@/lib/admin/lead-filter";
+import LinkBusy from "@/components/admin/LinkBusy";
 import Avatar from "@/components/admin/Avatar";
 import { IDownload, IFilter, INote, IPhone, IPlus, ISearch, IUpload, IWhatsApp } from "@/components/admin/icons";
 import { DueBadge, HotBadge, Notice, PageHead, StageBadge } from "@/components/admin/ui";
@@ -57,7 +58,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
 
       <div className="quick" role="list">
         {QUICK.map((c) => (
-          <Link key={c.label} role="listitem" href={quickHref(c.key, c.value)} className={`qchip ${c.key === "hot" ? "qhot" : ""} ${sp[c.key] === c.value ? "on" : ""}`}>{c.label}</Link>
+          <Link key={c.label} role="listitem" href={quickHref(c.key, c.value)} className={`qchip ${c.key === "hot" ? "qhot" : ""} ${sp[c.key] === c.value ? "on" : ""}`}>{c.label}<LinkBusy /></Link>
         ))}
         {filtered && <Link href="/admin/leads" className="qchip clear">Clear</Link>}
       </div>
@@ -96,7 +97,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
               return (
                 <li key={l.id} className={`lcard ${l.flag ? "is-flag" : ""}`}>
                   <Link href={`/admin/leads/${l.id}`} className="lcard-main">
-                    <Avatar name={name} size={44} />
+                    <Avatar name={name} size={44} /><LinkBusy />
                     <span className="lcard-txt">
                       <b>{name}</b>
                       <small>{[l.company ? l.contact : "", l.city].filter(Boolean).join(" · ")}</small>
@@ -130,7 +131,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
                     <tr key={l.id} className={l.flag ? "is-flag" : undefined}>
                       <td>
                         <Link href={`/admin/leads/${l.id}`} className="ltable-name">
-                          <Avatar name={name} size={34} />
+                          <Avatar name={name} size={34} /><LinkBusy />
                           <span><b>{name}</b><small>{[l.company ? l.contact : "", l.city].filter(Boolean).join(" · ")}</small></span>
                         </Link>
                       </td>

@@ -1,3 +1,4 @@
+import SubmitButton from "./SubmitButton";
 import type { Item } from "@/lib/catalogue";
 import { PRODUCTS } from "@/lib/site";
 import PhotoInput from "./PhotoInput";
@@ -41,7 +42,7 @@ export default function ProductForm({ action, submit, item, kind, fixed, hidden,
       )}
       <label className="wide">Description<textarea name="desc" defaultValue={item?.desc} placeholder={ph("desc")} required={!item} rows={3} maxLength={600} /></label>
       <label className="wide">Small note (optional)<input name="note" defaultValue={item?.note} maxLength={300} /></label>
-      <div className="wide"><button className="adm-btn" type="submit">{submit}</button></div>
+      <div className="wide"><SubmitButton className="adm-btn">{submit}</SubmitButton></div>
     </form>
   );
 }

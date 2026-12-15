@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/admin/SubmitButton";
 import Link from "next/link";
 import { imgSrc } from "@/lib/catalogue";
 import { FIXED_KINDS } from "@/lib/catalogue-overrides";
@@ -50,7 +51,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
               <input type="hidden" name="kind" value={c.id} />
               <label className="wide">Introduction<textarea name="lead" defaultValue={c.lead} rows={3} /></label>
               <p className="adm-muted wide">Leave it empty and save to go back to the original: “{original.lead}”</p>
-              <div className="wide"><button className="adm-btn" type="submit">Save introduction</button></div>
+              <div className="wide"><SubmitButton className="adm-btn">Save introduction</SubmitButton></div>
             </form>
           </details>
         </section>

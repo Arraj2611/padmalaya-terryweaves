@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/admin/SubmitButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { imgSrc } from "@/lib/catalogue";
@@ -30,7 +31,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <form action={resetProductAction} className="adm-acts">
             <input type="hidden" name="id" value={item.id} />
             <span className="adm-muted">Undoes every change to this design: text, photo, position and whether it&apos;s hidden.</span>
-            <button className="adm-btn danger" type="submit">Put back the original</button>
+            <SubmitButton className="adm-btn danger">Put back the original</SubmitButton>
           </form>
         </details>
       )}
@@ -40,7 +41,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <form action={deleteProductAction} className="adm-acts">
             <input type="hidden" name="id" value={item.id} />
             <label className="adm-muted">Type delete to confirm <input name="confirm" autoComplete="off" /></label>
-            <button className="adm-btn danger" type="submit">Delete for good</button>
+            <SubmitButton className="adm-btn danger">Delete for good</SubmitButton>
           </form>
           <p className="adm-muted">To take it off the site for now, tick Hide instead.</p>
         </details>

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LinkBusy from "./LinkBusy";
 import { IBox, IHome, ILeads, IPlus } from "./icons";
 
 const LINKS = [
@@ -19,7 +20,7 @@ export function SideNav() {
     <nav className="side-nav" aria-label="Admin">
       {LINKS.map(({ href, label, Icon }) => (
         <Link key={href} href={href} aria-current={isOn(path, href) ? "page" : undefined}>
-          <Icon /> <span>{label}</span>
+          <Icon /> <span>{label}</span><LinkBusy />
         </Link>
       ))}
       <Link href="/admin/leads/new" className="side-add" aria-current={path === "/admin/leads/new" ? "page" : undefined}>
@@ -36,7 +37,7 @@ export function TabBar() {
   const tab = ({ href, short, Icon }: (typeof LINKS)[number]) => (
     <Link key={href} href={href} aria-current={isOn(path, href) ? "page" : undefined}>
       <Icon size={22} />
-      <span>{short}</span>
+      <span>{short}</span><LinkBusy />
     </Link>
   );
   return (

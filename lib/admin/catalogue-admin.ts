@@ -1,7 +1,8 @@
 import "server-only";
-import { CHAPTERS, type Item } from "@/lib/catalogue";
-import { buildChapters, isGroup } from "@/lib/catalogue-overrides";
-import { loadOverrides } from "@/lib/catalogue-live";
+import { CHAPTERS, ITEMS, type Item } from "@/lib/catalogue";
+import { EMPTY_OVERRIDES, buildChapters, isGroup, itemsOf, type Overrides } from "@/lib/catalogue-overrides";
+import { OVERRIDES_PATH, loadOverrides } from "@/lib/catalogue-live";
+import { readRecent } from "./store";
 
 /** Every design, hidden ones included, with what the admin needs to know about each. */
 export async function adminCatalogue() {
@@ -23,4 +24,13 @@ export async function adminCatalogue() {
     };
   };
   return { overrides: o, chapters: chapters.map((c) => ({ chapter: c, original: CHAPTERS.find((x) => x.id === c.id)!, entries: c.items.map(info) })) };
+}
+
+/** Every design by id, for showing a slip with pictures. A catalogue up to a minute old is fine here, and a failed read isn't worth an error page. */
+export async function slipItems(): Promise<Readonly<Record<string, Item>>> {
+  try {
+    return itemsOf(buildChapters(await readRecent<Overrides>(OVERRIDES_PATH, EMPTY_OVERRIDES, 60_000), { includeHidden: true }));
+  } catch {
+    return ITEMS;
+  }
 }
