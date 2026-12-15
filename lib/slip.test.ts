@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SLIP_MAX, describeLine, enquiryProduct, parseSlip, slipText, waSlipLink, type SlipLine } from "./slip";
+import { SLIP_MAX, describeLine, enquiryProduct, parseSlip, slipText, waSlipLink, waText, type SlipLine } from "./slip";
+import { existsSync } from "node:fs";
 import { ITEMS } from "./catalogue";
+import { cardPath } from "./deeplink";
 
 const L = (o: Partial<SlipLine>): SlipLine => ({ id: "peacock", shade: "", hex: "", sizes: [], qty: "", ...o });
 
@@ -34,8 +36,26 @@ describe("slip text", () => {
   it("fits the longest slip inside what the form and the CRM accept", () =>
     expect(slipText(Array(SLIP_MAX).fill(L({ id: "patta-rainbow", sizes: ["18″ × 120″", "36″ × 72″", "60″ × 90″"], qty: "100000" }))).length).toBeLessThan(11500));
 
+  it("lays out one design for WhatsApp, with a link to it in its shade", () =>
+    expect(waText([L({ id: "patta-border", shade: "Maroon", sizes: ["36″ × 72″"] })])).toBe(
+      "Hello Padmalaya Terryweaves, please send me a quote for this design:\n\n*Border Band* (Patta chaddar)\nColour: Maroon #7F1831\n" +
+      "Stripes: Mustard #D4981F, Navy #1B2F6B, Brick Red #9C201C, Bottle Green #0C3B2A\nSize: 36″ × 72″\nhttps://www.padmalayaterryweaves.com/d/patta-border",
+    ));
+
+  it("numbers a slip, and keeps every colour's hex", () => {
+    const t = waText([L({ shade: "Crimson", qty: "500" }), L({ id: "mat", shade: "Maroon" })]);
+    expect(t).toContain("these 2 designs:\n\n1. *Peacock* (Terry towel)\nColour: Crimson #DD2D4B\nQuantity: 500\nhttps://");
+    expect(t).toContain("\n\n2. *Bath Mats* (Bath linen)\nColour: Maroon #7C1F35\n");
+    for (const it of Object.values(ITEMS)) for (const [name, hex] of it.shades ?? []) expect(waText([L({ id: it.id, shade: name, hex })])).toContain(`Colour: ${name} ${hex}`);
+    expect(waText(Array(9).fill(L({})))).not.toContain("https://");
+  });
+
+  it("has a picture card for every design in every shade", () => {
+    for (const it of Object.values(ITEMS)) for (const s of [null, ...(it.shades ?? []).map(([n]) => n)]) expect(existsSync(`public${cardPath(it.id, s)}`), cardPath(it.id, s)).toBe(true);
+  });
+
   it("links the text to WhatsApp", () =>
-    expect(waSlipLink([L({})])).toBe(`https://wa.me/919185045653?text=${encodeURIComponent(slipText([L({})]))}`));
+    expect(waSlipLink([L({})])).toBe(`https://wa.me/919185045653?text=${encodeURIComponent(waText([L({})]))}`));
 });
 
 describe("saved slip", () => {

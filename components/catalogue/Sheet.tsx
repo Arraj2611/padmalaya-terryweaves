@@ -6,8 +6,7 @@ import { imgSrc, largeSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogu
 import { Dye } from "@/lib/dye";
 import { attachLoupe, dyeYarn, hideLoupe, inspect, setYarn } from "@/lib/loupe";
 import { loadImage } from "@/lib/reveal";
-import { waLink } from "@/lib/site";
-import { SLIP_MAX, describeLine, type SlipLine } from "@/lib/slip";
+import { SLIP_MAX, waSlipLink, type SlipLine } from "@/lib/slip";
 import { useCatalogue, useCatalogueData, type SheetState } from "./CatalogueProvider";
 import { reducedMotion } from "./unveil/useUnveil";
 
@@ -85,7 +84,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
       </div>
       <div className="cat-sh-acts">
         <button className="btn" type="button" id="cat-sh-add" onClick={add}>{full ? "Your slip is full (30 lines)" : added ? "Added to your slip ✓" : "Add to sample slip"}</button>
-        <a className="btn btn-quiet" href={waLink(`Hello Padmalaya Terryweaves, I'd like a quote for: ${describeLine(line, items)}. (From your online catalogue.)`)} target="_blank" rel="noopener">
+        <a className="btn btn-quiet" href={waSlipLink([line], items)} target="_blank" rel="noopener">
           Ask on WhatsApp
         </a>
       </div>

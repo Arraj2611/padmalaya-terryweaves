@@ -1,6 +1,7 @@
 // The sample slip: a buyer's shortlist, kept in the browser and sent as one WhatsApp message or email.
 import { ITEMS, shadeByName, type Item, type Product, type Shade } from "./catalogue";
-import { waLink } from "./site";
+import { sharePath } from "./deeplink";
+import { SITE, waLink } from "./site";
 
 type Items = Readonly<Record<string, Item>>;
 
@@ -41,7 +42,32 @@ export function slipText(lines: readonly SlipLine[], items: Items = ITEMS): stri
   return `Hello Padmalaya Terryweaves, I'd like a quote for these, from your online catalogue:\n\n${list}\n\nThank you.`;
 }
 
-export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS) => waLink(slipText(lines, items));
+const KIND: Record<Item["kind"], string> = {
+  terry: "Terry towel", napkins: "Napkin", bouquets: "Napkin bouquet", bath: "Bath linen", jacquard: "Jacquard chaddar", patta: "Patta chaddar",
+};
+const LINKS_MAX = 8; // a longer slip leaves the links out, so the message stays readable
+
+/** One design as WhatsApp shows it: the name in bold, a line for each choice, and a link that brings a picture of it. */
+function waBlock(l: SlipLine, items: Items, n: number, link: boolean): string {
+  const it = items[l.id], picked = it && shadeByName(it, l.shade || null);
+  const out = [`${n ? `${n}. ` : ""}*${it?.name ?? l.id}*${it && it.id !== it.kind ? ` (${KIND[it.kind]})` : ""}`];
+  if (picked) out.push(`Colour: ${named(picked)}`);
+  else if (it?.shades && it.real) out.push(it.realName ? `Colour: ${it.realName} ${it.real[0]}` : `Colours: as shown, ${it.real[0]} and ${it.real[1]}`);
+  if (it?.yarns?.length) out.push(`${it.shades ? "Stripes" : "Yarns"}: ${it.yarns.map(named).join(", ")}`);
+  if (l.sizes.length) out.push(`Size: ${l.sizes.join(", ")}`);
+  if (l.qty) out.push(`Quantity: ${l.qty}`);
+  if (link && it) out.push(`${SITE.url}${sharePath(it.id, picked?.[0])}`);
+  return out.join("\n");
+}
+
+/** The WhatsApp message for one design or a whole slip. */
+export function waText(lines: readonly SlipLine[], items: Items = ITEMS): string {
+  const many = lines.length > 1;
+  const list = lines.map((l, i) => waBlock(l, items, many ? i + 1 : 0, lines.length <= LINKS_MAX)).join("\n\n");
+  return `Hello Padmalaya Terryweaves, please send me a quote for ${many ? `these ${lines.length} designs` : "this design"}:\n\n${list}`;
+}
+
+export const waSlipLink = (lines: readonly SlipLine[], items: Items = ITEMS) => waLink(waText(lines, items));
 
 const THUMB = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
