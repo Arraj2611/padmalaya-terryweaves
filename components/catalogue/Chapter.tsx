@@ -7,6 +7,7 @@ import type { ScaleKind } from "@/lib/scale";
 import Bloom from "./unveil/Bloom";
 import Fan from "./unveil/Fan";
 import Loom from "./unveil/Loom";
+import Rail from "./unveil/Rail";
 import Stack from "./unveil/Stack";
 import Steam from "./unveil/Steam";
 import Stripes from "./unveil/Stripes";
@@ -81,28 +82,7 @@ function Bath({ items }: { items: readonly Item[] }) {
 }
 
 function Jacquard({ items }: { items: readonly Item[] }) {
-  const [it, ...styles] = items;
-  return (
-    <>
-    <div className="cat-split cat-split-chad">
-      <Loom item={it} />
-      <div className="cat-copy">
-        <h3 className="cat-sub cat-sub-top">From the design chart to the cloth</h3>
-        <p>
-          Every Jacquard motif starts as a squared design chart, one square for each crossing of the threads, and the loom
-          weaves it into the cloth: flowers, diamonds and lattices on royal blue, maroon or green, with SOLAPUR woven into
-          the border and knotted tassels at both ends.
-        </p>
-        <button className="btn cat-btn-zari" type="button" data-open="jacquard">See it large</button>
-      </div>
-    </div>
-    <h3 className="cat-sub">Four styles</h3>
-    <p className="cat-sub-note">Tap a style to see its threads up close and try it on another ground.</p>
-    <div className="cat-cards cat-chad-cards" id="cat-cards-jacquard">
-      {styles.map((s) => <ItemCard key={s.id} it={s} sizes={CARD} />)}
-    </div>
-    </>
-  );
+  return <Loom items={items.slice(1)} sizes={CARD} />;
 }
 
 function Patta({ items }: { items: readonly Item[] }) {
@@ -120,11 +100,9 @@ function Patta({ items }: { items: readonly Item[] }) {
           <button className="btn cat-btn-zari" type="button" data-open="patta">See it large</button>
         </div>
       </div>
-      <h3 className="cat-sub">Six styles</h3>
+      <h3 className="cat-sub">Six styles, down off the rail</h3>
       <p className="cat-sub-note">One with a solid body and a border band, five striped all over. Tap a style to see the weave up close.</p>
-      <div className="cat-cards cat-cards-3 cat-chad-cards" id="cat-cards-patta">
-        {styles.map((s) => <ItemCard key={s.id} it={s} sizes={CARD} />)}
-      </div>
+      <Rail items={styles} sizes={CARD} />
       <h3 className="cat-sub">Sizes, drawn to scale</h3>
       {scale("patta")}
       <div className="cat-pair">

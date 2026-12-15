@@ -182,7 +182,48 @@
 .cat-tone-deep .cat-facts { border-color: #33407D; }
 .cat-tone-deep .cat-facts dt { color: var(--zari); }
 .cat-tone-deep .cat-facts dd { color: #F4F5F9; }
-.cat-loom { width: min(100%, 540px); aspect-ratio: 867 / 962; margin: 0 auto; }
+.cat-loom { width: min(100%, 540px); aspect-ratio: 960 / 1000; margin: 0 auto; }
+.cat-loom button { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.cat-loom .cat-loom-next, .cat-shuttle { display: none; pointer-events: none; }
+.cat-shuttle {
+  position: absolute; left: 0; top: 0; width: 64px; height: 14px; border-radius: 50%; will-change: transform;
+  background: radial-gradient(ellipse 34% 30% at 50% 50%, #7A2338 60%, transparent 64%), linear-gradient(#F3DCA2, #C9973A 55%, #8A6217);
+  box-shadow: 0 5px 12px rgba(6, 10, 34, .5);
+}
+.cat-loom-tag { margin: 4px auto 0; text-align: center; font: 400 22px/1.2 var(--f-display); color: #F4F5F9; }
+.cat-loom-tag span { display: block; font: 500 12.5px/1.4 var(--f-body, inherit); color: var(--zari); margin-bottom: 2px; }
+.cat-loom-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 26px; }
+.cat-loom-cards .cat-card { width: 100%; }
+.cat-loom-cards .cat-card b { font-size: 17px; }
+.cat-loom-cards .cat-card em, .cat-loom-cards .cat-dots { display: none; }
+.cat-loom-cards > div { position: relative; padding-bottom: 8px; }
+.cat-loom-cards > div::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--gold), var(--zari));
+  transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--ease-out);
+}
+.cat-loom-cards > div.is-on::after { transform: none; }
+.cat-loom-cards .cat-card::after { display: none; }
+
+/* patta: the shop rail. Each cell draws its length of the rail, so every row reads as one */
+.cat-hangers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 34px 0; position: relative; }
+.cat-hung { position: relative; padding: 0 5px; }
+.cat-hung::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 9px;
+  background: linear-gradient(#F7E3AE, #DDB866 35%, #A87A24 75%, #6E4D10); box-shadow: 0 8px 14px rgba(6, 10, 34, .45);
+}
+.cat-hangers .cat-card { width: 100%; }
+.cat-hangers .cat-plate { aspect-ratio: 960 / 1034; background: none; }
+.cat-hangers .cat-plate img { width: 112%; height: auto; left: -6%; right: auto; top: 0; bottom: auto; margin: 0; transform-origin: 50% 0; }
+.cat-hangers .cat-card b { font-size: 18px; margin-top: 16px; }
+.cat-hangers .cat-card:hover .cat-plate img, .cat-hangers .cat-card:focus-visible .cat-plate img { transform: scale(1.09); }
+.cat-hung:hover, .cat-hung:focus-within { z-index: 2; }
+.cat-roll {
+  display: none; position: absolute; left: 0; top: 0; width: 100%; height: 26px; border-radius: 9px / 50%; z-index: 1; will-change: transform;
+  background: linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 34%, rgba(0, 0, 0, .12) 60%, rgba(0, 0, 0, .5)), linear-gradient(90deg, var(--roll) 0 12%, var(--roll2) 12% 15%, var(--roll) 15% 85%, var(--roll2) 85% 88%, var(--roll) 88%);
+  box-shadow: 0 9px 14px rgba(6, 10, 34, .42);
+}
+@media (max-width: 1080px) { .cat-hangers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .cat-hangers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cat-loom canvas, .cat-loom img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cat-loom canvas { display: none; }
 .cat-sheen {
@@ -390,6 +431,7 @@ body:has(.cat-dock) .site-footer { padding-bottom: 64px; }
 @media (max-width: 900px) {
   .cat-head, .cat-split, .cat-split-chad, .cat-pair { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .cat-cards, .cat-cards-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-loom-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .cat-bath-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 }
 @media (max-width: 760px) {
