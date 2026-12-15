@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNCONFIRMED_MAX, addSlip, cantReach, confirmSlip, dueState, hotFirst, hotValue, isHot, isSupplier, isUnconfirmed, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, undoMany, waTo } from "./leads-model";
+import { UNCONFIRMED_MAX, addSlip, attachSlip, cantReach, confirmSlip, dueState, hotFirst, hotValue, isHot, isSupplier, isUnconfirmed, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, slipRef, toCsv, undoMany, waTo } from "./leads-model";
 
 describe("lead helpers", () => {
   it("reads dates the way the sheet writes them", () => {
@@ -175,6 +175,23 @@ describe("WhatsApp slips", () => {
     expect(l[0].activity.some((a) => a.text.includes("PT-7K3QX"))).toBe(true);
     expect(addSlip(l, slip({ text: "1. Bath Mats" }))).toBe("noted"); // the same buyer later
     expect(l).toHaveLength(1);
+  });
+
+  it("finds the slip number however it's typed, or in a pasted message", () => {
+    for (const v of ["PT-7K3QX", "pt-7k3qx", " pt 7k3qx ", "PT7K3QX", "7k3qx", "Hello Padmalaya, please send me a quote\n\nSlip no. PT-7K3QX"]) expect(slipRef(v), v).toBe("PT-7K3QX");
+    for (const v of ["", "hello", "PT-7K3", "PT-7K3Q0"]) expect(slipRef(v), v).toBe("");
+  });
+
+  it("attaches a slip from the lead's page", () => {
+    const l = [fair(), newLead({ company: "Other" })];
+    addSlip(l, slip());
+    expect(attachSlip(l, l[0].id, "pt 7k3qx", "me")).toEqual({ result: "attached" });
+    expect([l.length, l[0].company, l[0].mobile, l[0].stage, l[0].products]).toEqual([2, "Hotel Example", "+919840000001", "Requirement captured", "Terry towels"]);
+    expect(attachSlip(l, l[0].id, "PT-7K3QX", "me")).toEqual({ result: "already" });
+    expect(attachSlip(l, l[1].id, "PT-7K3QX", "me")).toEqual({ result: "elsewhere", other: "Hotel Example" });
+    expect(attachSlip(l, l[1].id, "PT-22222", "me")).toEqual({ result: "missing" });
+    expect(attachSlip(l, l[1].id, "hi", "me")).toEqual({ result: "nocode" });
+    expect(attachSlip(l, "nope", "PT-7K3QX", "me")).toBeNull();
   });
 
   it("stops taking slips when far too many wait unmatched", () => {

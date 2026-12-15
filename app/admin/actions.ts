@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/admin/auth";
-import { confirmSlipLead, createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, undoManyLeads } from "@/lib/admin/leads";
+import { attachSlipTo, confirmSlipLead, createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, undoManyLeads } from "@/lib/admin/leads";
 import { CHANNELS, FIELDS, STAGES, isoDate, parseCsv, rowsToInputs, type LeadInput, type ManyResult } from "@/lib/admin/leads-model";
 import { sendSignInLink } from "@/lib/admin/mailer";
 import { addItem, deleteAddedItem, resetItem, saveChapterLead, saveItem, type ProductForm } from "@/lib/admin/products";
@@ -126,6 +126,15 @@ export async function slipAction(fd: FormData) {
   }
   const to = await confirmSlipLead(id, { name: s(fd, "name").slice(0, 100), phone: s(fd, "phone").slice(0, 40) }, me.email);
   redirect(to ? `/admin/leads/${to}?saved=1` : "/admin/leads?gone=1");
+}
+
+/** On any lead: attach the WhatsApp slip with this number. */
+export async function attachSlipAction(fd: FormData) {
+  const me = await requireAdmin();
+  const id = s(fd, "id");
+  const r = await attachSlipTo(id, s(fd, "code").slice(0, 12000), me.email);
+  if (!r) redirect("/admin/leads?gone=1");
+  redirect(`/admin/leads/${id}?slip=${r.result}${r.other ? `&other=${encodeURIComponent(r.other)}` : ""}`);
 }
 
 export async function deleteActivityAction(fd: FormData) {

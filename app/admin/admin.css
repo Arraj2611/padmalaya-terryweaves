@@ -425,3 +425,8 @@ details[open].fold > summary::after, details[open].adm-card > summary::after { c
 .many-go { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 5; padding: 12px 0; }
 .many-go .btn { width: 100%; min-height: 50px; }
 @media (min-width: 900px) { .many-go { bottom: 12px; } .many-go .btn { width: auto; padding: 0 28px; } }
+
+/* attach a slip by its number */
+.slip-form { display: flex; gap: 8px; }
+.slip-form input[name="code"] { flex: 1; min-width: 0; }
+.slip-form .btn { min-height: 48px; flex: none; }

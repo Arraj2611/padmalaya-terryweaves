@@ -7,7 +7,7 @@ import LeadForm from "@/components/admin/LeadForm";
 import { DueBadge, HotBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
 import Avatar from "@/components/admin/Avatar";
 import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
-import { deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction, slipAction } from "../../../actions";
+import { attachSlipAction, deleteActivityAction, deleteLeadAction, logActivityAction, saveLeadAction, slipAction } from "../../../actions";
 
 /** "Subject: …" on the draft's first line becomes the mail's subject. */
 function splitEmail(draft: string) {
@@ -30,6 +30,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const mailto = l.email
     ? `mailto:${encodeURIComponent(l.email)}${mail ? `?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}` : ""}`
     : null;
+  const slipSaid: Record<string, [boolean, string]> = {
+    attached: [true, "Slip attached. You'll find it in the history below."],
+    already: [true, "That slip is already on this lead."],
+    elsewhere: [false, `That slip is already on another lead${sp.other ? `: ${sp.other}` : ""}.`],
+    missing: [false, "No slip has that number. Check it against the last line of their WhatsApp message."],
+    nocode: [false, "Enter the slip number, like PT-7K3QX, or paste their whole message."],
+  };
+  const said = sp.slip ? slipSaid[sp.slip] : undefined;
   const plus3 = new Date(Date.parse(today) + 3 * 864e5).toISOString().slice(0, 10);
 
   const name = l.company || l.contact || "(no name)";
@@ -51,6 +59,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         </div>
       </section>
       <Notice sp={sp} />
+      {said && <p className={said[0] ? "adm-ok" : "adm-err"} role="status">{said[1]}</p>}
       {l.flag && <p className="adm-flag"><IAlert size={18} /> <span><b>Check before acting:</b> {l.flag}</span></p>}
       {isUnconfirmed(l) && (
         <section className="panel" style={{ marginBottom: 14 }}>
@@ -104,6 +113,16 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <div className="wide"><button className="btn" type="submit">Log it</button></div>
             </form>
           </section>
+          {!isUnconfirmed(l) && (
+            <section className="panel" style={{ marginTop: 14 }}>
+              <div className="panel-h"><h2>Attach a WhatsApp slip</h2></div>
+              <form action={attachSlipAction} className="slip-form">
+                <input type="hidden" name="id" value={l.id} />
+                <input name="code" required aria-label="Slip number" placeholder="PT-7K3QX, or paste their message" autoComplete="off" autoCapitalize="characters" />
+                <button className="btn" type="submit">Attach</button>
+              </form>
+            </section>
+          )}
           <section className="panel" style={{ marginTop: 14 }}>
             <div className="panel-h"><h2>History</h2></div>
             {l.activity.length ? (

@@ -239,25 +239,55 @@ export function addSlip(leads: Lead[], s: WhatsAppSlip, source = "Website WhatsA
   return "noted";
 }
 
+/** Moves a waiting slip onto a lead and logs that it arrived; the lead's own details always win. */
+function joinSlip(leads: Lead[], slip: Lead, lead: Lead, by: string) {
+  lead.activity.push(...slip.activity);
+  lead.activity.sort((a, b) => a.at.localeCompare(b.at));
+  lead.tags = [lead.tags, slip.tags].filter(Boolean).join(", ");
+  for (const k of ["products", "contact", "mobile"] as const) if (!lead[k]) lead[k] = slip[k];
+  leads.splice(leads.indexOf(slip), 1);
+  arrived(lead, by);
+}
+function arrived(l: Lead, by: string) {
+  const early = l.stage === "New lead" || l.stage === "Contacted";
+  logOn(l, { channel: "WhatsApp", text: "Slip arrived on WhatsApp", stage: early ? "Requirement captured" : undefined, next: todayIST() }, by);
+}
+
+/** The slip number in whatever was typed or pasted: "pt 7k3qx", "7K3QX" or the buyer's whole message. "" when there is none. */
+export function slipRef(v: string): string {
+  const s = v.toUpperCase(), set = "[2-9A-HJKMNP-Z]{5}";
+  const m = s.match(new RegExp(`\\bPT[\\s-]*(${set})\\b`)) ?? s.trim().match(new RegExp(`^(${set})$`));
+  return m ? `PT-${m[1]}` : "";
+}
+
+export type Attach = "attached" | "already" | "elsewhere" | "missing" | "nocode";
+/** From a lead's page: attaches the slip with this number. A slip that someone else's lead already has is left there. */
+export function attachSlip(leads: Lead[], id: string, code: string, by: string): { result: Attach; other?: string } | null {
+  const lead = leads.find((x) => x.id === id);
+  if (!lead) return null;
+  const ref = slipRef(code);
+  if (!ref) return { result: "nocode" };
+  const at = leads.find((x) => x.tags.split(/,\s*/).includes(ref));
+  if (!at) return { result: "missing" };
+  if (at === lead) return { result: "already" };
+  if (!isUnconfirmed(at)) return { result: "elsewhere", other: at.company || at.contact };
+  joinSlip(leads, at, lead, by);
+  return { result: "attached" };
+}
+
 /** The slip did arrive on WhatsApp: puts a name and number to it, or joins it to the lead that already has that number. Returns the lead to show. */
 export function confirmSlip(leads: Lead[], id: string, who: { name: string; phone: string }, by: string): string | null {
   const l = leads.find((x) => x.id === id);
   if (!l) return null;
   const mobile = phone(who.phone) || l.mobile, name = who.name.trim() || l.contact;
   const known = leads.find((x) => x.id !== id && !isUnconfirmed(x) && sameLead(x, { mobile }));
-  const lead = known ?? l;
   if (known) {
-    known.activity.push(...l.activity);
-    known.activity.sort((a, b) => a.at.localeCompare(b.at));
-    known.tags = [known.tags, l.tags].filter(Boolean).join(", ");
-    if (!known.products) known.products = l.products;
-    leads.splice(leads.indexOf(l), 1);
-  } else {
-    applyInput(l, { contact: name, mobile, flag: "", whatsappOk: "Yes", ...(name && l.company.startsWith(SLIP_NAME) ? { company: name } : {}) });
+    joinSlip(leads, l, known, by);
+    return known.id;
   }
-  const early = lead.stage === "New lead" || lead.stage === "Contacted";
-  logOn(lead, { channel: "WhatsApp", text: "Slip arrived on WhatsApp", stage: early ? "Requirement captured" : undefined, next: todayIST() }, by);
-  return lead.id;
+  applyInput(l, { contact: name, mobile, flag: "", whatsappOk: "Yes", ...(name && l.company.startsWith(SLIP_NAME) ? { company: name } : {}) });
+  arrived(l, by);
+  return l.id;
 }
 
 /** wa.me link for a lead's mobile, with optional text. */
