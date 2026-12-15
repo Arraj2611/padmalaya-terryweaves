@@ -87,7 +87,8 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "order", name: f.name, company: f.company, phone: f.phone, email: f.email,
-          product: enquiryProduct(slip, ITEMS), quantity: "", message: slipText(slip, ITEMS), website: f.website, startedAt: startedAt.current,
+          product: enquiryProduct(slip, ITEMS), quantity: "", message: slipText(slip, ITEMS),
+          slip: slip.map(({ id, shade, hex, sizes, qty }) => ({ id, shade, hex, sizes, qty })), website: f.website, startedAt: startedAt.current,
         }),
       });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; preview?: boolean; error?: string };

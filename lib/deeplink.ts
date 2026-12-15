@@ -8,6 +8,9 @@ export const shadeBySlug = (it: Item, s: string | undefined) => (s ? it.shades?.
 export const sharePath = (id: string, shadeName?: string | null) => `/d/${encodeURIComponent(id)}${shadeName ? `/${slug(shadeName)}` : ""}`;
 export const cardPath = (id: string, shadeName?: string | null) => `/share/${id}${shadeName ? `--${slug(shadeName)}` : ""}.jpg`;
 
+/** The square picture of a design in a shade, for emails. */
+export const thumbPath = (id: string, shadeName?: string | null) => cardPath(id, shadeName).replace("/share/", "/share/t/");
+
 export type DeepLink = { id: string; shade: string | null };
 
 export function parseDeepLink(search: string, items: Readonly<Record<string, Item>> = ITEMS): DeepLink | null {

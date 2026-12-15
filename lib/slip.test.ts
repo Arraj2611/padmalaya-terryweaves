@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { SLIP_MAX, describeLine, enquiryProduct, parseSlip, slipText, waSlipLink, waText, type SlipLine } from "./slip";
 import { existsSync } from "node:fs";
 import { ITEMS, fullName } from "./catalogue";
-import { cardPath } from "./deeplink";
+import { cardPath, thumbPath } from "./deeplink";
+import { customerMail, parseEnquiry, slipHtml, teamMail } from "./mail";
 
 const L = (o: Partial<SlipLine>): SlipLine => ({ id: "peacock", shade: "", hex: "", sizes: [], qty: "", ...o });
 
@@ -59,11 +60,42 @@ describe("slip text", () => {
   });
 
   it("has a picture card for every design in every shade", () => {
-    for (const it of Object.values(ITEMS)) for (const s of [null, ...(it.shades ?? []).map(([n]) => n)]) expect(existsSync(`public${cardPath(it.id, s)}`), cardPath(it.id, s)).toBe(true);
+    for (const it of Object.values(ITEMS)) for (const s of [null, ...(it.shades ?? []).map(([n]) => n)]) {
+      expect(existsSync(`public${cardPath(it.id, s)}`), cardPath(it.id, s)).toBe(true);
+      expect(existsSync(`public${thumbPath(it.id, s)}`), thumbPath(it.id, s)).toBe(true);
+    }
   });
 
   it("links the text to WhatsApp", () =>
     expect(waSlipLink([L({})])).toBe(`https://wa.me/919185045653?text=${encodeURIComponent(waText([L({})]))}`));
+});
+
+describe("slip email", () => {
+  const lines = [L({ id: "patta-border", shade: "Bottle Green", hex: "#0C3B2A", sizes: ["<b>x</b>"], qty: "200" }), L({ shade: "Crimson" }), L({ id: "cone" })];
+  const f = parseEnquiry({ type: "order", name: "Anita Rao", phone: "9876543210", email: "a@b.in", message: slipText(lines) });
+
+  it("shows each design with its picture, colours, size and quantity", () => {
+    const h = slipHtml(lines);
+    expect(h.match(/<img /g)).toHaveLength(3);
+    for (const t of ["/share/t/patta-border--bottle-green.jpg", "1. Patta Chaddar (Border Band)", "#0C3B2A", "Mustard", "200", "/share/t/peacock--crimson.jpg", "3. Napkin Bouquet (Rose Cone)"]) expect(h).toContain(t);
+    expect(h).not.toContain("<b>x</b>"); // whatever a visitor sends is escaped
+    expect(slipHtml([])).toBe("");
+  });
+
+  it("goes in both emails, and an ordinary enquiry keeps its message", () => {
+    const h = slipHtml(lines);
+    expect(teamMail(f, true, "Anita", h).html).toContain(h);
+    expect(customerMail(f, true, h).html).toContain(h);
+    expect(teamMail(f, true, "Anita").html).toContain("from your online catalogue");
+    expect(customerMail(f, true).html).toContain("from your online catalogue");
+  });
+
+  it("promises no reply time, and invites a reply", () => {
+    for (const o of [true, false]) for (const t of [customerMail(f, o).html, customerMail(f, o).text]) {
+      expect(t).not.toMatch(/working day|do not reply/i);
+      expect(t).toContain("Just reply to this email");
+    }
+  });
 });
 
 describe("saved slip", () => {

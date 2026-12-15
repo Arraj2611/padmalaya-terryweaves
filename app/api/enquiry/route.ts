@@ -5,7 +5,10 @@
 //   MAIL_FROM, ENQUIRIES_TO, HELPDESK_TO   optional overrides
 import { NextResponse } from "next/server";
 import { recordEnquiry } from "@/lib/admin/leads";
-import { EMAIL_RE, FROM, PHONE_RE, ROUTES, customerMail, parseEnquiry, teamMail, teamSubject } from "@/lib/mail";
+import { getChapters } from "@/lib/catalogue-live";
+import { itemsOf } from "@/lib/catalogue-overrides";
+import { EMAIL_RE, FROM, PHONE_RE, ROUTES, customerMail, parseEnquiry, slipHtml, teamMail, teamSubject } from "@/lib/mail";
+import { parseSlip } from "@/lib/slip";
 
 export const runtime = "nodejs";
 
@@ -17,6 +20,18 @@ async function send(payload: Record<string, unknown>) {
   });
   if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
   return r.json();
+}
+
+/** The picture list for a sample slip. The written list is always in the message too, so a problem here only loses the pictures. */
+async function pictures(slip: unknown): Promise<string> {
+  if (!Array.isArray(slip) || !slip.length) return "";
+  try {
+    const items = itemsOf(await getChapters());
+    return slipHtml(parseSlip(JSON.stringify(slip.slice(0, 40)), items), items);
+  } catch (err) {
+    console.error("Slip pictures failed", err);
+    return "";
+  }
 }
 
 export async function POST(req: Request) {
@@ -56,10 +71,11 @@ export async function POST(req: Request) {
 
   const isOrder = f.type === "order";
   const to = ROUTES[f.type];
+  const slip = isOrder ? await pictures(b.slip) : "";
   const who = f.company ? `${f.name} (${f.company})` : f.name;
 
   try {
-    const m = teamMail(f, isOrder, who);
+    const m = teamMail(f, isOrder, who, slip);
     await send({ from: FROM, to: [to], reply_to: f.email, subject: teamSubject(f, who), html: m.html, text: m.text });
   } catch (err) {
     console.error("Team email failed", err);
@@ -68,7 +84,7 @@ export async function POST(req: Request) {
 
   // Acknowledgement to the customer. Failure here shouldn't fail the enquiry.
   try {
-    const mail = customerMail(f, isOrder);
+    const mail = customerMail(f, isOrder, slip);
     await send({ from: FROM, to: [f.email], reply_to: to, subject: mail.subject, html: mail.html, text: mail.text });
   } catch (err) {
     console.error("Customer copy failed", err);

@@ -182,7 +182,7 @@ export default function OrderForm() {
           ) : (
             <p>
               Your {sent.kind === "order" ? "enquiry" : "message"} is with our team. A copy is on its way to {sent.email}, and
-              we&apos;ll reply within one working day.
+              we&apos;ll reply soon.
             </p>
           )}
           <div className="sent-actions">
@@ -315,7 +315,7 @@ export default function OrderForm() {
               <i />
             </span>
           </button>
-          <p>We reply within one working day.</p>
+          <p>We&apos;ll reply soon.</p>
         </div>
         {status === "error" && (
           <div className="status err" role="alert">
