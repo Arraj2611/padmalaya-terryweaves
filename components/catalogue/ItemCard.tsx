@@ -3,7 +3,7 @@ import Pic from "./Pic";
 
 /** A design, style or format. Tapping it opens the design sheet (handled by CatalogueProvider). */
 export default function ItemCard({ it, sizes }: { it: Item; sizes: string }) {
-  const dots = it.real && it.shades && it.kind !== "bath";
+  const dots = it.real && it.kind !== "bath";
   return (
     <button className="cat-card" type="button" data-open={it.id}>
       <span className="cat-plate">
@@ -16,7 +16,7 @@ export default function ItemCard({ it, sizes }: { it: Item; sizes: string }) {
           {it.real!.map((c) => (
             <i key={c} style={{ background: c }} />
           ))}
-          <span>12 more shades to try</span>
+          {it.shades && <span>{it.shades.length} more shades to try</span>}
         </span>
       )}
     </button>

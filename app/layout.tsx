@@ -62,7 +62,7 @@ const org = {
   name: "Padmalaya Terryweaves",
   url: "https://www.padmalayaterryweaves.com/",
   email: "enquiries@padmalayaterryweaves.com",
-  telephone: "+91 93705 88999",
+  telephone: "+91 91850 45653",
   address: {
     "@type": "PostalAddress",
     streetAddress: "149/150, MIDC, Akkalkot Road",

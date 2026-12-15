@@ -1,12 +1,18 @@
 // The pick glass: a magnifier buyers use to count threads. Any woven canvas can register itself;
 // hovering (or tapping) it shows that spot of the weave enlarged in a gold-rimmed lens.
+import { YarnGlass, type YarnCloth } from "./glass";
 import { type Cloth, dprCap, drawCells, setup } from "./weave";
 
 // a canvas is either drawn cell by cell from a Cloth model, or shows a pre-rendered picture (w x h css px)
-type Info = { cl: Cloth; cs: number } | { img: HTMLImageElement | HTMLCanvasElement; w: number; h: number };
+type Info = { cl: Cloth; cs: number } | { img: HTMLImageElement | HTMLCanvasElement; w: number; h: number; yarn?: boolean };
 const reg = new Map<HTMLElement, Info>();
 const ZOOM = 3.2;
 const SIZE = 156;
+/** The yarn glass is larger: wide on a desk, smaller on a phone. */
+const yarnSize = () => (innerWidth < 760 ? 188 : 248);
+let yarnCanvas: HTMLCanvasElement | null = null;
+let yarn: YarnGlass | null | undefined;
+let last: [PointerEvent, HTMLElement, boolean] | null = null;
 let box: HTMLDivElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
 let dpr = 1;
@@ -17,18 +23,36 @@ export const inspect = {
   delete: (cv: HTMLElement) => reg.delete(cv),
 };
 
+/** Puts a catalogue cloth under the yarn glass (null takes it away). */
+export function setYarn(cloth: YarnCloth | null) {
+  if (cloth && yarn === undefined && yarnCanvas) yarn = YarnGlass.create(yarnCanvas);
+  yarn?.set(cloth);
+  if (cloth && last && box?.classList.contains("on")) show(...last);
+}
+
+/** Dyes the yarn under the glass to a shade, or back to the cloth as shown. */
+export function dyeYarn(hex: string | null) {
+  yarn?.dye(hex);
+  if (last && box?.classList.contains("on")) show(...last);
+}
+
 export function hideLoupe() {
+  last = null;
   box?.classList.remove("on");
 }
 
 export function mountLoupe(el: HTMLDivElement) {
   box = el;
   dpr = dprCap(2);
-  ctx = setup(el.querySelector("canvas")!, SIZE, SIZE, dpr);
+  ctx = setup(el.querySelector<HTMLCanvasElement>("canvas:not(.yarn)")!, SIZE, SIZE, dpr);
+  yarnCanvas = el.querySelector(".yarn");
+  yarn = undefined;
   addEventListener("scroll", hideLoupe, { passive: true });
   return () => {
     removeEventListener("scroll", hideLoupe);
     box = null;
+    yarnCanvas = null;
+    yarn = undefined;
     ctx = null;
   };
 }
@@ -39,6 +63,7 @@ function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
     hideLoupe();
     return;
   }
+  last = [e, cv, touch];
   const r = cv.getBoundingClientRect();
   // the canvas may be swinging or tilted: map the pointer back into cloth coordinates
   const sx = cv.offsetWidth ? r.width / cv.offsetWidth : 1;
@@ -49,6 +74,14 @@ function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
       hideLoupe();
       return;
     }
+    if (st.yarn && yarn?.ready) {
+      const size = yarnSize();
+      box.classList.add("is-yarn");
+      yarn.draw(px / st.w, py / st.h, size, Math.min(devicePixelRatio || 1, 2));
+      place(e, touch, size);
+      return;
+    }
+    box.classList.remove("is-yarn");
     const k = (st.img instanceof HTMLImageElement ? st.img.naturalWidth : st.img.width) / st.w, sw = (SIZE / ZOOM) * k;
     ctx.fillStyle = "#F4F5F9";
     ctx.fillRect(0, 0, SIZE, SIZE);
@@ -60,6 +93,7 @@ function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
     hideLoupe();
     return;
   }
+  box.classList.remove("is-yarn");
   const m = Math.max(st.cs * 2.6, 19), P = Math.round(m * dpr), half = SIZE / 2;
   const ccol = px / st.cs, crow = py / st.cs, ox = half - ccol * m, oy = half - crow * m;
   ctx.fillStyle = "#F4F5F9";
@@ -73,10 +107,10 @@ function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
   place(e, touch);
 }
 
-function place(e: PointerEvent, touch: boolean) {
+function place(e: PointerEvent, touch: boolean, size = SIZE) {
   if (!box) return;
-  const lx = Math.min(innerWidth - SIZE - 28, Math.max(8, e.clientX - 88));
-  const ly = Math.min(innerHeight - SIZE - 28, Math.max(8, e.clientY - 88 - (touch ? 132 : 0)));
+  const lx = Math.min(innerWidth - size - 28, Math.max(8, e.clientX - size / 2 - 10));
+  const ly = Math.min(innerHeight - size - 28, Math.max(8, e.clientY - size / 2 - 10 - (touch ? size / 2 + 54 : 0)));
   box.style.transform = `translate3d(${lx}px, ${ly}px, 0)`;
   box.classList.add("on");
 }

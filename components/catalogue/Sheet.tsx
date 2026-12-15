@@ -2,9 +2,9 @@
 // The design sheet: the large render with the pick glass, the live shade preview, sizes, and the quote buttons.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import gsap from "gsap";
-import { ITEMS, chapterOf, imgSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
+import { ITEMS, chapterOf, imgSrc, largeSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
 import { Dye } from "@/lib/dye";
-import { attachLoupe, hideLoupe, inspect } from "@/lib/loupe";
+import { attachLoupe, dyeYarn, hideLoupe, inspect, setYarn } from "@/lib/loupe";
 import { loadImage } from "@/lib/reveal";
 import { waLink } from "@/lib/site";
 import { SLIP_MAX, describeLine, type SlipLine } from "@/lib/slip";
@@ -98,7 +98,9 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   const baseRef = useRef<HTMLImageElement>(null), cvRef = useRef<HTMLCanvasElement>(null);
   const dyeRef = useRef<Dye | null>(null), loaded = useRef<string | null>(null), token = useRef(0);
   const [gl, setGl] = useState(false);
-  const dyed = !!(it?.map && gl);
+  const [ready, setReady] = useState<string | null>(null); // the item whose large picture has arrived
+  const large = it && ready === it.id ? largeSrc(it) : it ? imgSrc(it.img, 960) : "";
+  const dyed = !!(it?.shades && gl);
   const hex = it ? shadeByName(it, cur?.shade ?? null)?.[1] ?? null : null;
 
   useEffect(() => {
@@ -114,26 +116,45 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   }, [open]);
   useEffect(() => {
     const art = artRef.current!;
-    if (open && it) inspect.set(art, { img: dyed ? cvRef.current! : baseRef.current!, w: art.clientWidth, h: art.clientHeight });
-  }, [open, it, dyed]);
+    if (open && it) inspect.set(art, { img: dyed ? cvRef.current! : baseRef.current!, w: art.clientWidth, h: art.clientHeight, yarn: !!it.yarn });
+  }, [open, it, dyed, ready]);
+
+  // the large picture replaces the first one when it arrives, and the cloth goes under the yarn glass
+  useEffect(() => {
+    if (!open || !it?.yarn) return setYarn(null);
+    let gone = false;
+    setYarn(null);
+    Promise.all([loadImage(imgSrc(it.img, 960)), loadImage(mapSrc(it.map!)), loadImage(largeSrc(it))])
+      .then(([img, map, fine]) => {
+        if (gone) return;
+        setReady(it.id);
+        setYarn({ img, map, fine, L: it.L ?? [0.5], ...it.yarn! });
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [open, it]);
+  useEffect(() => dyeYarn(hex), [hex, ready]);
 
   // load a new render into the dye, or re-dye the one showing
   useEffect(() => {
     const dye = dyeRef.current;
-    if (!open || !it || !dye || !it.map) return;
-    if (loaded.current === it.id) {
+    if (!open || !it || !dye || !it.shades || !it.map) return;
+    const key = large;
+    if (loaded.current === key) {
       dye.set(hex, !reducedMotion());
       return;
     }
     const my = ++token.current;
-    Promise.all([loadImage(imgSrc(it.img, 960)), loadImage(mapSrc(it.map))])
+    Promise.all([loadImage(key), loadImage(mapSrc(it.map))])
       .then(([a, m]) => {
         if (my !== token.current) return;
         dye.load(a, m, it.L!, hex);
-        loaded.current = it.id;
+        loaded.current = key;
       })
       .catch(() => setGl(false));
-  }, [open, it, hex]);
+  }, [open, it, hex, large]);
   useEffect(() => {
     if (!open) loaded.current = null;
   }, [open]);
@@ -242,10 +263,10 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
       <div className="cat-panel" ref={panelRef}>
         <span className="cat-grab" aria-hidden="true" />
         <div className="cat-sh-stage">
-          <div className="cat-art" ref={artRef} onTouchStart={start} onTouchEnd={end} style={it ? { aspectRatio: `${it.w} / ${it.h}` } : undefined}>
+          <div className="cat-art" ref={artRef} onTouchStart={start} onTouchEnd={end} style={it ? ({ aspectRatio: `${it.w} / ${it.h}`, "--ar": it.w / it.h } as CSSProperties) : undefined}>
             {it && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="cat-base" ref={baseRef} src={imgSrc(it.img, 960)} alt={`${it.name}: ${it.desc}`} width={it.w} height={it.h}
+              <img className="cat-base" ref={baseRef} src={large} alt={`${it.name}: ${it.desc}`} width={it.w} height={it.h}
                 style={{ visibility: dyed ? "hidden" : "visible" }} />
             )}
             <canvas className="cat-dye" ref={cvRef} aria-hidden="true" style={{ display: dyed ? "block" : "none" }} />

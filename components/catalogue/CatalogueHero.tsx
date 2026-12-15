@@ -7,8 +7,8 @@ const BALES = [
   { href: "#napkins", img: "n-plain", w: ITEMS.plain.w, h: ITEMS.plain.h, name: "Napkins", note: "5 styles, 3 sizes" },
   { href: "#bouquets", img: "b-cone", w: ITEMS.cone.w, h: ITEMS.cone.h, name: "Napkin Bouquets", note: "Baskets, cones and stems" },
   { href: "#bath", img: "mat", w: ITEMS.mat.w, h: ITEMS.mat.h, name: "Bath Linen", note: "Robes, mats and sets" },
-  { href: "#jacquard", img: "jacquard", w: ITEMS.jacquard.w, h: ITEMS.jacquard.h, name: "Jacquard Chaddars", note: "2 sizes, woven-in motifs" },
-  { href: "#patta", img: "patta", w: ITEMS.patta.w, h: ITEMS.patta.h, name: "Patta Chaddars", note: "6 sizes, bright stripes" },
+  { href: "#jacquard", img: "jacquard", w: ITEMS.jacquard.w, h: ITEMS.jacquard.h, name: "Jacquard Chaddars", note: "4 styles, woven-in motifs" },
+  { href: "#patta", img: "patta", w: ITEMS.patta.w, h: ITEMS.patta.h, name: "Patta Chaddars", note: "6 styles, bright stripes" },
 ];
 
 export default function CatalogueHero() {

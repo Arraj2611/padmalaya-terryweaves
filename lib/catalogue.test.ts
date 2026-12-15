@@ -9,9 +9,9 @@ describe("catalogue data", () => {
   it("orders the six chapters", () =>
     expect(CHAPTERS.map((c) => c.id)).toEqual(["terry", "napkins", "bouquets", "bath", "jacquard", "patta"]));
 
-  it("counts the range", () => expect(CHAPTERS.map((c) => c.items.length)).toEqual([11, 5, 4, 3, 1, 1]));
+  it("counts the range", () => expect(CHAPTERS.map((c) => c.items.length)).toEqual([11, 5, 4, 3, 5, 7]));
 
-  it("has unique ids", () => expect(new Set(Object.keys(ITEMS)).size).toBe(25));
+  it("has unique ids", () => expect(new Set(Object.keys(ITEMS)).size).toBe(35));
 
   it("pins terry sizes and GSM", () =>
     expect(TERRY_SIZES.map((s) => [s.code, s.gsm])).toEqual([
@@ -29,12 +29,21 @@ describe("catalogue data", () => {
       for (const w of [160, 480, 960] as const) expect(existsSync(`public${imgSrc(it.img, w)}`), `${it.img}-${w}`).toBe(true);
   });
 
+  it("ships a yarn map and a large picture for every cloth, and leaves the bouquets as they are", () => {
+    for (const it of Object.values(ITEMS)) {
+      expect(!!it.yarn, it.id).toBe(it.kind !== "bouquets");
+      if (!it.yarn) continue;
+      expect(existsSync(`public${mapSrc(it.map!)}`), it.map).toBe(true);
+      expect(existsSync(`public${imgSrc(it.img, 1500)}`), it.img).toBe(true);
+    }
+  });
+
   it("ships a dye map, one L per towel and two real colours for every dyeable item", () => {
-    const dyeable = Object.values(ITEMS).filter((i) => i.map);
-    expect(dyeable).toHaveLength(17);
+    const dyeable = Object.values(ITEMS).filter((i) => i.shades);
+    expect(dyeable).toHaveLength(22);
     for (const it of dyeable) {
       expect(existsSync(`public${mapSrc(it.map!)}`), it.map).toBe(true);
-      expect(it.L!.length, it.id).toBe(it.kind === "bath" ? 1 : 2);
+      expect(it.L!.length, it.id).toBe(it.kind === "terry" || it.kind === "napkins" ? 2 : 1);
       expect(it.real).toHaveLength(2);
       expect(it.shades!.length).toBeGreaterThan(0);
     }

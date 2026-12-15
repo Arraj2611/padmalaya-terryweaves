@@ -8,6 +8,7 @@ export default function Loupe() {
   return (
     <div className="loupe" ref={ref} aria-hidden="true">
       <canvas />
+      <canvas className="yarn" />
     </div>
   );
 }

@@ -3,9 +3,9 @@
 export const SITE = {
   url: "https://www.padmalayaterryweaves.com",
   name: "Padmalaya Terryweaves",
-  phoneDisplay: "+91 93705 88999",
-  phoneTel: "+919370588999",
-  whatsapp: "919370588999",
+  phoneDisplay: "+91 91850 45653",
+  phoneTel: "+919185045653",
+  whatsapp: "919185045653",
   waText: "Hello Padmalaya Terryweaves, I'd like a quote for ",
   enquiries: "enquiries@padmalayaterryweaves.com",
   helpdesk: "helpdesk@padmalayaterryweaves.com",

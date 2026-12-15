@@ -14,6 +14,8 @@ export type Item = {
   img: string; w: number; h: number; alt: string;
   real?: readonly [string, string]; realName?: string;
   map?: string; L?: readonly number[];
+  /** Set when the item has a yarn map: threads across the picture, and how tousled its loops are. */
+  yarn?: { grid: number; wild: number };
   shades?: readonly Shade[]; sizes?: readonly SizeChip[]; sizesText?: string;
   product: Product;
 };
@@ -51,13 +53,16 @@ export const PATTA_SIZES: readonly SizeRow[] = [
   { code: "15′ × 10′", inch: "180″ × 120″", cm: "457 × 305 cm", w: 457, h: 305 },
 ];
 
+const WILD: Record<string, number> = { "crinkle-diamond": 2.4, monogram: 1.8, "satin-tile": 1, "waffle-floral": 0.8, "ribbed-shine": 0.7 };
+const yarn = (grid: number, id = "") => ({ grid, wild: WILD[id] ?? 1.3 });
+
 type Real = readonly [string, string];
 const T = (id: string, name: string, pile: string, desc: string, w: number, h: number, L: readonly number[], real: Real): Item => ({
-  id, kind: "terry", name, pile, desc, img: `t-${id}`, map: `m-${id}`, w, h, L, real, alt: `${name} terry towels, ${pile.toLowerCase()}`,
+  id, kind: "terry", name, pile, desc, img: `t-${id}`, map: `m-${id}`, yarn: yarn(165, id), w, h, L, real, alt: `${name} terry towels, ${pile.toLowerCase()}`,
   shades: SHADES, sizes: TERRY_SIZES, product: "Terry towels",
 });
 const N = (id: string, file: string, name: string, pile: string, desc: string, w: number, h: number, L: readonly number[], real: Real): Item => ({
-  id, kind: "napkins", name, pile, desc, img: `n-${file}`, map: `m-${file}`, w, h, L, real, alt: `${name} napkins, ${pile.toLowerCase()}`,
+  id, kind: "napkins", name, pile, desc, img: `n-${file}`, map: `m-${file}`, yarn: yarn(150, file), w, h, L, real, alt: `${name} napkins, ${pile.toLowerCase()}`,
   shades: SHADES, sizes: NAPKIN_SIZES, product: "Napkins",
 });
 const BOUQUET_NOTE = "Logo print on request. Sold per piece, with a minimum of about 20 pieces depending on the order.";
@@ -67,24 +72,24 @@ const B = (id: string, name: string, pile: string, desc: string, w: number, h: n
 });
 
 const TERRY: Item[] = [
-  T("velour-bloom", "Velour Bloom", "Sheared velour", "Sheared velour with tone-on-tone flowers, finished with a shiny Jacquard border in Daisy, Diamond or Rose.", 397, 349, [0.479, 0.358], ["#619732", "#C92158"]),
-  T("peacock", "Peacock", "Feather motif", "A white peacock-feather paisley woven on a band of shiny stripes.", 399, 348, [0.4545, 0.6323], ["#2A8CC5", "#DCA015"]),
-  T("waffle-floral", "Waffle Floral", "Waffle pile", "Waffle-check pile with a shiny floral scroll band between double rows of white beads.", 397, 349, [0.41, 0.5203], ["#C83866", "#D07812"]),
-  T("leaf-panel", "Leaf Panel", "Leaf spray", "A pale panel of leaf sprays in the towel's own colour, outlined in maroon.", 397, 349, [0.4436, 0.4079], ["#D54D3C", "#1882C0"]),
-  T("monogram", "Monogram", "Letter band", "A diagonal-rib body with a maroon-and-white candy-stripe band carrying a large shiny letter.", 395, 339, [0.4702, 0.5645], ["#509649", "#E78418"]),
-  T("crinkle-diamond", "Crinkle Diamond", "Crinkle pile", "Crinkled pile with shiny rib lines and a band of stacked diamonds.", 397, 338, [0.4046, 0.6871], ["#D42C6E", "#E2B616"]),
-  T("madras-check", "Madras Check", "Windowpane", "Velour with a windowpane of red triple lines and white single lines.", 395, 337, [0.666, 0.3696], ["#E39426", "#1073C1"]),
-  T("zigzag-brick", "Zigzag Brick", "Velour texture", "Sheared zigzags, a plain band between two shiny lines, and brick blocks at the end.", 392, 338, [0.4035, 0.6715], ["#D73A26", "#E0B308"]),
-  T("satin-tile", "Satin Tile", "Shiny squares", "A grid of shiny squares between two ladder strips.", 398, 353, [0.372, 0.5327], ["#D12259", "#46AE7C"]),
-  T("satin-arrow", "Satin Arrow", "Arrow stripes", "Four shiny arrow-weave stripes across the end.", 401, 352, [0.47, 0.4369], ["#DB5038", "#2985C4"]),
-  T("ladder-pique", "Ladder Piqué", "Piqué band", "A diamond-texture band between two openwork ladder lines, with a shiny hem.", 401, 353, [0.6999, 0.3941], ["#E2B90D", "#197CB7"]),
+  T("velour-bloom", "Velour Bloom", "Sheared velour", "Sheared velour with tone-on-tone flowers, finished with a shiny Jacquard border in Daisy, Diamond or Rose.", 397, 349, [0.4711, 0.362], ["#619732", "#C92158"]),
+  T("peacock", "Peacock", "Feather motif", "A white peacock-feather paisley woven on a band of shiny stripes.", 399, 348, [0.4484, 0.665], ["#2A8CC5", "#DCA015"]),
+  T("waffle-floral", "Waffle Floral", "Waffle pile", "Waffle-check pile with a shiny floral scroll band between double rows of white beads.", 397, 349, [0.4569, 0.5843], ["#C83866", "#D07812"]),
+  T("leaf-panel", "Leaf Panel", "Leaf spray", "A pale panel of leaf sprays in the towel's own colour, outlined in maroon.", 397, 349, [0.467, 0.4313], ["#D54D3C", "#1882C0"]),
+  T("monogram", "Monogram", "Letter band", "A diagonal-rib body with a maroon-and-white candy-stripe band carrying a large shiny letter.", 395, 339, [0.444, 0.573], ["#509649", "#E78418"]),
+  T("crinkle-diamond", "Crinkle Diamond", "Crinkle pile", "Crinkled pile with shiny rib lines and a band of stacked diamonds.", 397, 338, [0.41, 0.7179], ["#D42C6E", "#E2B616"]),
+  T("madras-check", "Madras Check", "Windowpane", "Velour with a windowpane of red triple lines and white single lines.", 395, 337, [0.6725, 0.4197], ["#E39426", "#1073C1"]),
+  T("zigzag-brick", "Zigzag Brick", "Velour texture", "Sheared zigzags, a plain band between two shiny lines, and brick blocks at the end.", 392, 338, [0.4151, 0.7166], ["#D73A26", "#E0B308"]),
+  T("satin-tile", "Satin Tile", "Shiny squares", "A grid of shiny squares between two ladder strips.", 398, 353, [0.3751, 0.5965], ["#D12259", "#46AE7C"]),
+  T("satin-arrow", "Satin Arrow", "Arrow stripes", "Four shiny arrow-weave stripes across the end.", 401, 352, [0.4744, 0.4625], ["#DB5038", "#2985C4"]),
+  T("ladder-pique", "Ladder Piqué", "Piqué band", "A diamond-texture band between two openwork ladder lines, with a shiny hem.", 401, 353, [0.7163, 0.4251], ["#E2B90D", "#197CB7"]),
 ];
 const NAPKINS: Item[] = [
-  N("ribbed-shine", "ribbed-shine", "Ribbed Shine", "Pile ribs", "Pile ribs with fine shiny lines running through them.", 498, 418, [0.4188, 0.549], ["#E22D69", "#EE6D17"]),
-  N("zigzag-napkin", "zigzag-brick-napkin", "Zigzag Brick", "Sheared chevrons", "Sheared chevrons and a brick band, the napkin cousin of our Zigzag Brick towel.", 493, 419, [0.3246, 0.7142], ["#0C69C2", "#F1B806"]),
-  N("plain", "plain", "Plain", "Solid, pinstriped", "A bright solid with white pinstripe bands and a twill hem.", 477, 420, [0.369, 0.665], ["#DC1E64", "#F0A206"]),
-  N("square", "square", "Square", "Raised blocks", "Raised three-bar blocks set in a checker.", 503, 420, [0.5421, 0.4336], ["#F16C1D", "#389632"]),
-  N("embroidered", "embroidered", "Embroidered", "Daisy chain", "Tonal stripes with an embroidered daisy chain.", 504, 424, [0.657, 0.5585], ["#E4A714", "#3DA7DF"]),
+  N("ribbed-shine", "ribbed-shine", "Ribbed Shine", "Pile ribs", "Pile ribs with fine shiny lines running through them.", 498, 418, [0.4403, 0.5876], ["#E22D69", "#EE6D17"]),
+  N("zigzag-napkin", "zigzag-brick-napkin", "Zigzag Brick", "Sheared chevrons", "Sheared chevrons and a brick band, the napkin cousin of our Zigzag Brick towel.", 493, 419, [0.3402, 0.7399], ["#0C69C2", "#F1B806"]),
+  N("plain", "plain", "Plain", "Solid, pinstriped", "A bright solid with white pinstripe bands and a twill hem.", 477, 420, [0.3646, 0.681], ["#DC1E64", "#F0A206"]),
+  N("square", "square", "Square", "Raised blocks", "Raised three-bar blocks set in a checker.", 503, 420, [0.5446, 0.4555], ["#F16C1D", "#389632"]),
+  N("embroidered", "embroidered", "Embroidered", "Daisy chain", "Tonal stripes with an embroidered daisy chain.", 504, 424, [0.6723, 0.5864], ["#E4A714", "#3DA7DF"]),
 ];
 const BOUQUETS: Item[] = [
   B("pastel", "Pastel Basket", "Roses and lilies", "Napkin roses and napkin lilies with pearl centres, in pastel shades, wrapped in cellophane in a wicker basket.", 928, 1124),
@@ -93,22 +98,53 @@ const BOUQUETS: Item[] = [
   B("stems", "Single Stems", "One rose each", "Single napkin roses on green stems, each in its own cellophane sleeve with a bow. For guests, one by one.", 954, 1124),
 ];
 const BATH: Item[] = [
-  { id: "robe", kind: "bath", name: "Bath Robes", pile: "White terry", desc: "White terry robes with a shawl collar, a belt and two patch pockets, cut generously for hotel guests.", img: "robe", w: 433, h: 1012, alt: "A white terry bath robe with a shawl collar", sizesText: "Sizes to order", product: "Bath robes" },
-  { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, L: [0.1763], real: ["#1F45B5", "#1F45B5"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
-  { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 2754, 3060 and 3672", product: "More than one" },
+  { id: "robe", kind: "bath", name: "Bath Robes", pile: "White terry", desc: "White terry robes with a shawl collar, a belt and two patch pockets, cut generously for hotel guests.", img: "robe", map: "m-robe", yarn: yarn(170), w: 840, h: 2000, alt: "A white terry bath robe on a wooden hanger, with a shawl collar, a tied belt and two patch pockets", sizesText: "Sizes to order", product: "Bath robes" },
+  { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, yarn: yarn(210), L: [0.2602], real: ["#1A4AD6", "#1A4AD6"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
+  { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", map: "m-bath-set", yarn: yarn(260), w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 2754, 3060 and 3672", product: "More than one" },
 ];
 const JACQUARD: Item = {
   id: "jacquard", kind: "jacquard", name: "Jacquard Chaddars", pile: "Woven-in motifs",
   desc: "Bedsheets with the design woven into the cloth on Jacquard looms, so the pattern can’t crack or peel. SOLAPUR woven into the border, knotted tassels at both ends.",
-  img: "jacquard", w: 867, h: 962, alt: "Three folded Jacquard chaddars with tassels: royal blue with cream flowers and a woven SOLAPUR border in front, maroon and green behind",
+  img: "jacquard", map: "m-jacquard", yarn: yarn(260), w: 867, h: 962, alt: "Three folded Jacquard chaddars with tassels: royal blue with cream flowers and a woven SOLAPUR border in front, maroon and green behind",
   sizes: [{ code: "6090" }, { code: "72100" }], product: "Jacquard chaddars",
 };
 const PATTA: Item = {
   id: "patta", kind: "patta", name: "Patta Chaddars", pile: "Stripes",
   desc: "Plain-woven, heavy cotton chaddars in bright stripes: all-over bands with yellow pinstripes, or a solid body with a striped band near each end. Bright colours only.",
-  img: "patta", w: 1189, h: 1312, alt: "Three folded patta chaddars with knotted multicolour tassels: maroon with a striped band in front, rust and all-over stripes behind",
+  img: "patta", map: "m-patta", yarn: yarn(260), w: 960, h: 1059, alt: "Three folded patta chaddars with knotted multicolour tassels: maroon with a striped band in front, rust and all-over stripes behind",
   sizes: PATTA_SIZES, product: "Patta chaddars",
 };
+
+const GROUNDS = {
+  royal: ["Royal Blue", "#1F45C8"], maroon: ["Maroon", "#A81E3E"], green: ["Green", "#15803F"], red: ["Red", "#D3161F"], indigo: ["Indigo", "#2E3192"], rust: ["Rust", "#C6531F"],
+} as const satisfies Record<string, Shade>;
+const J = (id: string, name: string, pile: string, desc: string, L: number, ground: Shade, motif: string, shades: readonly Shade[], alt: string): Item => ({
+  id: `jacquard-${id}`, kind: "jacquard", name, pile, desc, img: `j-${id}`, map: `m-j-${id}`, yarn: yarn(230), w: 960, h: 1000, L: [L],
+  real: [ground[1], motif], realName: ground[0], shades, alt, sizes: JACQUARD.sizes, product: "Jacquard chaddars",
+});
+const JACQUARDS: Item[] = [
+  J("lattice", "Flower Lattice", "Flowers in a diamond trellis", "Eight-petal flowers set in a trellis of leaves and diamonds, with SOLAPUR woven into the border.", 0.2846, GROUNDS.royal, "#F3E4C6",
+    [GROUNDS.maroon, GROUNDS.red, GROUNDS.green, GROUNDS.indigo], "A folded Jacquard chaddar in royal blue with cream flowers in a diamond trellis and a woven SOLAPUR border"),
+  J("heart", "Heart & Flower", "Hearts between diamond bands", "A row of large hearts, each holding a flower, between bands of small diamonds.", 0.2938, GROUNDS.maroon, "#F3E4C6",
+    [GROUNDS.red, GROUNDS.royal, GROUNDS.green, GROUNDS.indigo], "A folded Jacquard chaddar in maroon with cream hearts and flowers between diamond bands"),
+  J("vine", "Flower Vine", "Four-petal flowers on scrolls", "Four-petal flowers joined by curling vines, above bands of peaks and diamonds.", 0.3474, GROUNDS.green, "#F3E4C6",
+    [GROUNDS.maroon, GROUNDS.royal, GROUNDS.red, GROUNDS.indigo], "A folded Jacquard chaddar in green with cream four-petal flowers joined by vines"),
+  J("diamond", "Diamond", "Nested diamonds", "Diamonds within diamonds from edge to edge in golden orange, with SOLAPUR woven into the border.", 0.3119, GROUNDS.red, "#FFB02E",
+    [GROUNDS.maroon, GROUNDS.royal, GROUNDS.green, GROUNDS.indigo], "A folded Jacquard chaddar in red with golden nested diamonds and a woven SOLAPUR border"),
+];
+const P = (id: string, name: string, pile: string, desc: string, real: Real, extra: Partial<Item> = {}): Item => ({
+  id: `patta-${id}`, kind: "patta", name, pile, desc, img: `p-${id}`, map: `m-p-${id}`, yarn: yarn(230), w: 960, h: 1034, real,
+  alt: `A folded patta chaddar with knotted tassels: ${name}`, sizes: PATTA_SIZES, product: "Patta chaddars", ...extra,
+});
+const PATTAS: Item[] = [
+  P("border", "Border Band", "Solid body, striped band", "One bright colour from edge to edge, with a band of yellow, blue, red and green stripes near each end.", ["#B01A3C", "#FFC61A"],
+    { L: [0.293], realName: "Maroon", shades: [GROUNDS.rust, GROUNDS.royal, GROUNDS.green] }),
+  P("rainbow", "Rainbow Stripe", "All-over stripes", "Yellow, red, purple, magenta, blue, orange and green bands, with thin yellow pinstripes between them.", ["#E81E86", "#1F55C8"]),
+  P("market", "Market Stripe", "All-over stripes", "Wide red, purple, orange, blue, green and yellow bands, with thin yellow pinstripes between them.", ["#F0232B", "#FF8A14"]),
+  P("sunset", "Sunset Stripe", "All-over stripes", "Orange, pink, maroon, purple, yellow and magenta bands, with thin yellow pinstripes between them.", ["#FF8A14", "#FF5C96"]),
+  P("peacock", "Peacock Stripe", "All-over stripes", "Teal, purple, red, green, orange and blue bands, with thin yellow pinstripes between them.", ["#0C9AAE", "#8A2BA8"]),
+  P("redgreen", "Red & Green Stripe", "All-over stripes", "Red and green bands lifted by yellow and orange, with thin yellow pinstripes between them.", ["#F0232B", "#0E9A50"]),
+];
 
 export const CHAPTERS: readonly Chapter[] = [
   { id: "terry", n: 1, title: "Terry Towels", tag: "Bale 1 of 6 · woven on our own looms", tone: "cotton", items: TERRY,
@@ -123,12 +159,12 @@ export const CHAPTERS: readonly Chapter[] = [
   { id: "bath", n: 4, title: "Bath Linen", tag: "Bale 4 of 6 · for hotels, spas and salons", tone: "mist", items: BATH,
     lead: "White terry robes, Greek-key bath mats, and sets matched with our towels.",
     facts: [["Robes", "White, shawl collar, belted"], ["Mats", "Greek-key border, six shades"], ["Sets", "Towels, robe and mat as one set"]] },
-  { id: "jacquard", n: 5, title: "Jacquard Chaddars", tag: "Bale 5 of 6 · Solapur's woven bedsheet", tone: "deep", items: [JACQUARD],
+  { id: "jacquard", n: 5, title: "Jacquard Chaddars", tag: "Bale 5 of 6 · Solapur's woven bedsheet", tone: "deep", items: [JACQUARD, ...JACQUARDS],
     lead: "The design is woven into the cloth on Jacquard looms, not printed on it, so it can't crack or peel.",
-    facts: [["Sizes", "6090 · 72100"], ["Design", "Woven-in motifs, SOLAPUR border"], ["Colours", "Rich grounds with cream motifs"]] },
-  { id: "patta", n: 6, title: "Patta Chaddars", tag: "Bale 6 of 6 · stripes, and nothing but", tone: "deep", items: [PATTA],
+    facts: [["Sizes", "6090 · 72100"], ["Styles", "Lattice, heart, vine and diamond"], ["Colours", "Five grounds shown here"]] },
+  { id: "patta", n: 6, title: "Patta Chaddars", tag: "Bale 6 of 6 · stripes, and nothing but", tone: "deep", items: [PATTA, ...PATTAS],
     lead: "Solapur's striped everyday chaddar in heavy cotton, in bright colours only.",
-    facts: [["Sizes", "18″ × 120″ to 15′ × 10′, six in all"], ["Styles", "All-over stripes, or a solid body with border bands"], ["Finish", "Knotted tassels in the cloth's colours"]] },
+    facts: [["Sizes", "18″ × 120″ to 15′ × 10′, six in all"], ["Styles", "Border Band, and five all-over stripes"], ["Finish", "Knotted tassels in the cloth's colours"]] },
 ];
 
 export const ITEMS: Readonly<Record<string, Item>> = Object.fromEntries(CHAPTERS.flatMap((c) => c.items.map((i) => [i.id, i])));
@@ -150,7 +186,9 @@ export const FORBIDDEN: readonly RegExp[] = [
 ];
 
 export const chapterOf = (item: Item): Chapter => CHAPTERS.find((c) => c.id === item.kind)!;
-export const imgSrc = (base: string, w: 160 | 480 | 960) => `/catalogue/${base}-${w}.webp`;
+export const imgSrc = (base: string, w: 160 | 480 | 960 | 1500) => `/catalogue/${base}-${w}.webp`;
+/** The large picture on the design sheet: with its threads where we have them. */
+export const largeSrc = (it: Item) => imgSrc(it.img, it.yarn ? 1500 : 960);
 export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;

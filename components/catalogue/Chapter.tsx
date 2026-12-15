@@ -81,8 +81,9 @@ function Bath({ items }: { items: readonly Item[] }) {
 }
 
 function Jacquard({ items }: { items: readonly Item[] }) {
-  const it = items[0];
+  const [it, ...styles] = items;
   return (
+    <>
     <div className="cat-split cat-split-chad">
       <Loom item={it} />
       <div className="cat-copy">
@@ -95,11 +96,17 @@ function Jacquard({ items }: { items: readonly Item[] }) {
         <button className="btn cat-btn-zari" type="button" data-open="jacquard">See it large</button>
       </div>
     </div>
+    <h3 className="cat-sub">Four styles</h3>
+    <p className="cat-sub-note">Tap a style to see its threads up close and try it on another ground.</p>
+    <div className="cat-cards cat-chad-cards" id="cat-cards-jacquard">
+      {styles.map((s) => <ItemCard key={s.id} it={s} sizes={CARD} />)}
+    </div>
+    </>
   );
 }
 
 function Patta({ items }: { items: readonly Item[] }) {
-  const it = items[0];
+  const [it, ...styles] = items;
   return (
     <>
       <div className="cat-split cat-split-chad">
@@ -112,6 +119,11 @@ function Patta({ items }: { items: readonly Item[] }) {
           </p>
           <button className="btn cat-btn-zari" type="button" data-open="patta">See it large</button>
         </div>
+      </div>
+      <h3 className="cat-sub">Six styles</h3>
+      <p className="cat-sub-note">One with a solid body and a border band, five striped all over. Tap a style to see the weave up close.</p>
+      <div className="cat-cards cat-cards-3 cat-chad-cards" id="cat-cards-patta">
+        {styles.map((s) => <ItemCard key={s.id} it={s} sizes={CARD} />)}
       </div>
       <h3 className="cat-sub">Sizes, drawn to scale</h3>
       {scale("patta")}

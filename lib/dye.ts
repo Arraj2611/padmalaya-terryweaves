@@ -1,16 +1,21 @@
-// The live shade preview. A dye map (R = towel-body mask, G = which towel) marks the cloth that takes colour;
-// the shader re-dyes it while keeping the pile shading, and a new shade wicks up from the hem like dye taking.
+// The live shade preview. The yarn map (see yarn.ts) says how much of each spot is yarn that takes dye and how white
+// the thread is; the shader swaps the yarn's colour and keeps its light and shade, so nothing of the first colour is
+// left in the folds, edges or border. A new shade wicks up from the hem like dye taking.
+import { DYE_GLSL } from "./yarn";
+
 const VERT = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-const FRAG = `precision mediump float;varying vec2 v;uniform sampler2D uImg,uMap;uniform vec2 uL;uniform vec4 uFrom,uTo;uniform float uProg;
+const FRAG = `precision highp float;varying vec2 v;uniform sampler2D uImg,uMap;uniform vec2 uL,uPx;uniform vec4 uFrom,uTo;uniform float uProg;
+${DYE_GLSL}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),u.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x),u.y);}
-vec3 dye(vec3 c,vec3 T,float Lk){float L=dot(c,vec3(.299,.587,.114));float r=L/max(Lk,.001);if(r<=1.)return T*r;float t=clamp((r-1.)/max(1./Lk-1.,.001),0.,1.);return T+(1.-T)*t;}
-void main(){vec4 c=texture2D(uImg,v);vec4 m=texture2D(uMap,v);float Lk=m.g>.5?uL.y:uL.x;
-vec3 a=uFrom.a>.5?c.rgb:mix(c.rgb,dye(c.rgb,uFrom.rgb,Lk),m.r);
-vec3 b=uTo.a>.5?c.rgb:mix(c.rgb,dye(c.rgb,uTo.rgb,Lk),m.r);
+vec2 at(vec2 o){return texture2D(uMap,v+o*uPx).rg;}
+void main(){vec4 s=texture2D(uImg,v);vec3 c=s.rgb;
+vec2 m=(at(vec2(0.))*2.+at(vec2(.8,0.))+at(vec2(-.8,0.))+at(vec2(0.,.8))+at(vec2(0.,-.8)))/6.;
+float Lk=mod(floor(texture2D(uMap,v).b*255./8.+.01),2.)>.5?uL.y:uL.x;
+vec3 a=uFrom.a>.5?c:dyed(c,uFrom.rgb,m,Lk),b=uTo.a>.5?c:dyed(c,uTo.rgb,m,Lk);
 float fr=(1.-v.y)*.8+(n(v*vec2(110.,16.))*.6+n(v*vec2(22.,5.))*.4)*.2;
 float e=smoothstep(fr-.05,fr+.05,uProg*1.12);
-gl_FragColor=vec4(mix(a,b,e)*c.a,c.a);}`;
+gl_FragColor=vec4(mix(a,b,e)*s.a,s.a);}`;
 
 type Vec4 = [number, number, number, number];
 /** A shade as a shader colour; alpha 1 means "as shown" (no dye). */
@@ -24,11 +29,11 @@ export class Dye {
   private raf = 0;
   private texA: WebGLTexture | null = null;
   private texB: WebGLTexture | null = null;
-  private u: Record<"uL" | "uFrom" | "uTo" | "uProg", WebGLUniformLocation | null>;
+  private u: Record<"uL" | "uPx" | "uFrom" | "uTo" | "uProg", WebGLUniformLocation | null>;
 
   private constructor(private canvas: HTMLCanvasElement, private gl: WebGLRenderingContext, prog: WebGLProgram) {
     const U = (k: string) => gl.getUniformLocation(prog, k);
-    this.u = { uL: U("uL"), uFrom: U("uFrom"), uTo: U("uTo"), uProg: U("uProg") };
+    this.u = { uL: U("uL"), uPx: U("uPx"), uFrom: U("uFrom"), uTo: U("uTo"), uProg: U("uProg") };
     gl.uniform1i(U("uImg"), 0);
     gl.uniform1i(U("uMap"), 1);
   }
@@ -67,7 +72,7 @@ export class Dye {
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, raw ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, raw ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, raw ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   }
@@ -96,6 +101,7 @@ export class Dye {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.texB);
     gl.uniform2f(this.u.uL, L[0], L[1] ?? L[0]);
+    gl.uniform2f(this.u.uPx, 1 / map.naturalWidth, 1 / map.naturalHeight);
     this.from = this.to = colour(hex);
     this.prog = 1;
     this.resize();

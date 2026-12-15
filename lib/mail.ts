@@ -45,7 +45,7 @@ export function parseEnquiry(b: Record<string, unknown>): Enquiry {
 }
 
 const SITE_URL = "https://www.padmalayaterryweaves.com";
-const PHONE = "+91 93705 88999";
+const PHONE = "+91 91850 45653";
 const C = { indigo: "#26357A", deep: "#182253", gold: "#B8862B", zari: "#DDB866", cotton: "#F4F5F9", ink: "#1D2654", muted: "#5D648C", line: "#DCDFEA" };
 
 export const waNumber = (p: string) => {
@@ -144,7 +144,7 @@ export function customerMail(f: Enquiry, isOrder: boolean) {
   <tr><td style="padding:26px 32px 32px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line}"><tr><td style="padding-top:20px;font:14px/1.7 Arial,Helvetica,sans-serif;color:${C.ink}">
       <div style="font:400 17px/1.3 Georgia,'Times New Roman',serif;color:${C.indigo};padding-bottom:6px">Need to reach us sooner?</div>
-      Call or WhatsApp: <a href="tel:+919370588999" style="color:${C.indigo};text-decoration:none;font-weight:bold">${PHONE}</a><br>
+      Call or WhatsApp: <a href="tel:+919185045653" style="color:${C.indigo};text-decoration:none;font-weight:bold">${PHONE}</a><br>
       New orders and quotes: <a href="mailto:${ROUTES.order}" style="color:${C.indigo};text-decoration:none">${ROUTES.order}</a><br>
       Help with an existing order: <a href="mailto:${ROUTES.support}" style="color:${C.indigo};text-decoration:none">${ROUTES.support}</a>
     </td></tr></table>

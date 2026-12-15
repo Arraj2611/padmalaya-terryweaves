@@ -20,7 +20,7 @@ describe("slip text", () => {
     ));
 
   it("links the text to WhatsApp", () =>
-    expect(waSlipLink([L({})])).toBe(`https://wa.me/919370588999?text=${encodeURIComponent(slipText([L({})]))}`));
+    expect(waSlipLink([L({})])).toBe(`https://wa.me/919185045653?text=${encodeURIComponent(slipText([L({})]))}`));
 });
 
 describe("saved slip", () => {
