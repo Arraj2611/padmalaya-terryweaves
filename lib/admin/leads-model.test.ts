@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueState, hotFirst, hotValue, isHot, isoDate, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, waTo } from "./leads-model";
+import { cantReach, dueState, hotFirst, hotValue, isHot, isSupplier, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, toCsv, undoMany, waTo } from "./leads-model";
 
 describe("lead helpers", () => {
   it("reads dates the way the sheet writes them", () => {
@@ -80,5 +80,58 @@ describe("hot leads", () => {
     expect(leads.map((l) => l.hot)).toEqual(["", "Yes"]);
     expect([...leads].sort(hotFirst).map((l) => l.company)).toEqual(["Warm Co", "Cold Co"]);
     expect(isHot({ hot: undefined })).toBe(false);
+  });
+});
+
+describe("log for many", () => {
+  const make = () => [
+    newLead({ company: "A", mobile: "9840000001", email: "a@a.in", nextFollowUp: "2026-12-14" }),
+    newLead({ company: "B", mobile: "", email: "b@b.in" }),
+    newLead({ company: "C", mobile: "9840000003", whatsappOk: "No" }),
+    newLead({ company: "D", mobile: "9840000004", stage: "Quotation sent" }),
+    newLead({ company: "E", mobile: "9840000005" }),
+  ];
+  const msg = { channel: "WhatsApp", text: "Thank-you broadcast", next: "2026-12-18" };
+  const ids = (l: ReturnType<typeof make>) => l.slice(0, 4).map((x) => x.id);
+
+  it("logs the ticked leads it could reach, and only those", () => {
+    const l = make();
+    expect(logMany(l, ids(l), msg, "me@x.in", "b1")).toEqual({ logged: 2, unreachable: 2, already: 0 });
+    expect(l.map((x) => x.stage)).toEqual(["Contacted", "New lead", "New lead", "Quotation sent", "New lead"]);
+    expect(l.map((x) => x.nextFollowUp)).toEqual(["2026-12-18", "", "", "2026-12-18", ""]);
+    expect([l[0].lastContactBy, l[0].activity[0].text, l[4].activity.length]).toEqual(["WhatsApp", "Thank-you broadcast", 0]);
+  });
+
+  it("doesn't log the same message twice on one day", () => {
+    const l = make();
+    logMany(l, ids(l), msg, "me", "b1");
+    expect(logMany(l, ids(l), msg, "me", "b2")).toEqual({ logged: 0, unreachable: 2, already: 2 });
+  });
+
+  it("counts a mail round, and undoes everything", () => {
+    const l = make(), before = structuredClone(l);
+    logMany(l, ids(l), { ...msg, channel: "Email" }, "me", "b1");
+    expect([l[0].mailRound, l[1].mailRound, l[3].mailRound]).toEqual(["1", "1", "0"]);
+    expect(undoMany(l, "b1")).toBe(2);
+    const strip = (x: typeof l) => x.map((y) => ({ ...y, updatedAt: "" }));
+    expect(strip(l)).toEqual(strip(before));
+    expect(undoMany(l, "nope")).toBe(0);
+  });
+
+  it("keeps later work when undoing", () => {
+    const l = make();
+    logMany(l, ids(l), msg, "me", "b1");
+    logOn(l[0], { channel: "WhatsApp", text: "Wants 400 GSM", stage: "Requirement captured", next: "2026-12-20" }, "me");
+    undoMany(l, "b1");
+    expect([l[0].stage, l[0].nextFollowUp]).toEqual(["Requirement captured", "2026-12-20"]);
+    expect(l[0].activity.map((a) => a.text)).toEqual(["Wants 400 GSM", "Stage: Contacted → Requirement captured"]);
+    expect(l[3].nextFollowUp).toBe("");
+  });
+
+  it("knows who can't be reached, and who is a supplier", () => {
+    expect(cantReach({ mobile: "", email: "", whatsappOk: "Ask" }, "WhatsApp")).toBe("No number");
+    expect(cantReach({ mobile: "", email: "", whatsappOk: "Ask" }, "Email")).toBe("No email");
+    expect(isSupplier({ segment: "Other", notes: "POSSIBLE YARN SUPPLIER, not a buyer. Visitor badge." })).toBe(true);
+    expect(isSupplier({ segment: "Retail brand", notes: "Card lists a supplier email." })).toBe(false);
   });
 });

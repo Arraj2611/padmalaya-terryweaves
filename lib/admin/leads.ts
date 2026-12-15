@@ -1,6 +1,6 @@
 import "server-only";
 import { readJson, update } from "./store";
-import { EMPTY_LEADS, applyInput, hotValue, isHot, newLead, sameLead, todayIST, type Activity, type Lead, type LeadInput, type LeadsDoc } from "./leads-model";
+import { EMPTY_LEADS, applyInput, hotValue, isHot, logMany, logOn, newActivity, newLead, sameLead, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult } from "./leads-model";
 
 const PATH = "crm/leads.json";
 
@@ -15,14 +15,10 @@ export async function getLead(id: string): Promise<Lead | null> {
 export async function createLead(input: LeadInput, by: string): Promise<Lead> {
   return update<LeadsDoc, Lead>(PATH, EMPTY_LEADS, (doc) => {
     const l = newLead(input);
-    l.activity.push(act(by, "Note", "Lead added"));
+    l.activity.push(newActivity(by, "Note", "Lead added"));
     doc.leads.push(l);
     return l;
   });
-}
-
-function act(by: string, channel: string, text: string): Activity {
-  return { id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), by, channel, text: text.slice(0, 12000) };
 }
 
 /** Saves the fields given, and logs stage changes. Returns null when the lead no longer exists. */
@@ -32,36 +28,28 @@ export async function saveLead(id: string, input: LeadInput, by: string): Promis
     if (!l) return null;
     const stage = l.stage;
     applyInput(l, input);
-    if (l.stage !== stage) l.activity.push(act(by, "Note", `Stage: ${stage} → ${l.stage}`));
+    if (l.stage !== stage) l.activity.push(newActivity(by, "Note", `Stage: ${stage} → ${l.stage}`));
     l.updatedAt = new Date().toISOString();
     return l;
   });
 }
 
 /** Logs a contact or a note; a contact also sets last contact and, if given, the next follow-up. */
-export async function logActivity(id: string, a: { channel: string; text: string; next?: string; stage?: string }, by: string) {
+export async function logActivity(id: string, a: Contact, by: string) {
   return update<LeadsDoc, Lead | null>(PATH, EMPTY_LEADS, (doc) => {
     const l = doc.leads.find((x) => x.id === id);
     if (!l) return null;
-    const text = a.text.trim() || (a.channel === "Note" ? "" : `${a.channel} contact`);
-    if (text) l.activity.push(act(by, a.channel, text));
-    if (a.channel !== "Note") {
-      l.lastContact = todayIST();
-      l.lastContactBy = a.channel;
-      if (l.stage === "New lead" && !a.stage) {
-        l.activity.push(act(by, "Note", "Stage: New lead → Contacted"));
-        l.stage = "Contacted";
-      }
-    }
-    if (a.stage && a.stage !== l.stage) {
-      l.activity.push(act(by, "Note", `Stage: ${l.stage} → ${a.stage}`));
-      l.stage = a.stage;
-    }
-    if (a.next !== undefined) applyInput(l, { nextFollowUp: a.next });
-    l.updatedAt = new Date().toISOString();
+    logOn(l, a, by);
     return l;
   });
 }
+
+/** One message logged on many leads, in a single save. */
+export async function logManyLeads(ids: string[], a: Contact, by: string): Promise<ManyResult & { batch: string }> {
+  const batch = crypto.randomUUID().slice(0, 12);
+  return { ...(await update<LeadsDoc, ManyResult>(PATH, EMPTY_LEADS, (doc) => logMany(doc.leads, ids, a, by, batch))), batch };
+}
+export const undoManyLeads = (batch: string) => update<LeadsDoc, number>(PATH, EMPTY_LEADS, (doc) => undoMany(doc.leads, batch));
 
 export async function deleteActivity(id: string, activityId: string) {
   await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
@@ -102,7 +90,7 @@ export async function importLeads(inputs: LeadInput[], by: string, source: strin
         continue;
       }
       const l = newLead({ source, ...input });
-      l.activity.push(act(by, "Note", `Imported from ${source}`));
+      l.activity.push(newActivity(by, "Note", `Imported from ${source}`));
       doc.leads.push(l);
       r.added++;
     }
@@ -123,13 +111,13 @@ export async function recordEnquiry(e: { name: string; company: string; email: s
     await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
       const match = doc.leads.find((l) => sameLead(l, input));
       if (match) {
-        match.activity.push(act("website", "Email", text));
+        match.activity.push(newActivity("website", "Email", text));
         if (!match.nextFollowUp || match.nextFollowUp > todayIST()) match.nextFollowUp = todayIST();
         match.updatedAt = new Date().toISOString();
         return;
       }
       const l = newLead(input);
-      l.activity.push(act("website", "Email", text));
+      l.activity.push(newActivity("website", "Email", text));
       doc.leads.push(l);
     });
   } catch (err) {

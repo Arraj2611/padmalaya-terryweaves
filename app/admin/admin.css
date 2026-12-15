@@ -410,3 +410,18 @@ details[open].fold > summary::after, details[open].adm-card > summary::after { c
 .hotpill svg { flex: none; }
 .qchip.qhot { color: #B2361B !important; background: #FDE3DC; font-weight: 600; }
 .qchip.qhot.on { background: #B2361B; color: #fff !important; }
+
+/* log for many: the tick list, with the button always in reach */
+.many { margin-top: 14px; }
+.many ul { list-style: none; margin: 0; padding: 0; }
+.many li + li { border-top: 1px solid #ECEEF6; }
+.many li label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; cursor: pointer; }
+.many li label.is-no { opacity: .55; cursor: default; }
+.many input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; accent-color: var(--indigo); }
+.many-txt { flex: 1; min-width: 0; display: grid; }
+.many-txt b { font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.many-txt small, .many-tags > small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.many-tags { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 46%; }
+.many-go { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 5; padding: 12px 0; }
+.many-go .btn { width: 100%; min-height: 50px; }
+@media (min-width: 900px) { .many-go { bottom: 12px; } .many-go .btn { width: auto; padding: 0 28px; } }

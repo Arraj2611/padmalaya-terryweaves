@@ -10,7 +10,9 @@ export const WHATSAPP_OK = ["Yes", "No", "Ask"] as const;
 export const CHANNELS = ["WhatsApp", "Call", "Email", "In person", "Note"] as const;
 export const OPEN_STAGES: readonly string[] = STAGES.filter((s) => s !== "Won" && s !== "Lost");
 
-export type Activity = { id: string; at: string; by: string; channel: string; text: string };
+/** What a lead looked like before it was logged with many others, so that can be undone. */
+type Before = Pick<Lead, "stage" | "lastContact" | "lastContactBy" | "nextFollowUp" | "mailRound">;
+export type Activity = { id: string; at: string; by: string; channel: string; text: string; batch?: string; was?: Before };
 
 export type Lead = {
   id: string;
@@ -126,6 +128,76 @@ export function dueState(l: Pick<Lead, "nextFollowUp" | "stage">, today = todayI
   if (l.nextFollowUp === today) return "today";
   const in3 = new Date(Date.parse(today) + 3 * 864e5).toISOString().slice(0, 10);
   return l.nextFollowUp <= in3 ? "soon" : "later";
+}
+
+export const newActivity = (by: string, channel: string, text: string): Activity =>
+  ({ id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), by, channel, text: text.slice(0, 12000) });
+
+export type Contact = { channel: string; text: string; next?: string; stage?: string };
+
+/** Logs a contact or a note on a lead; a contact also sets last contact and moves a new lead to Contacted. */
+export function logOn(l: Lead, a: Contact, by: string) {
+  const text = a.text.trim() || (a.channel === "Note" ? "" : `${a.channel} contact`);
+  if (text) l.activity.push(newActivity(by, a.channel, text));
+  if (a.channel !== "Note") {
+    l.lastContact = todayIST();
+    l.lastContactBy = a.channel;
+    if (l.stage === "New lead" && !a.stage) {
+      l.activity.push(newActivity(by, "Note", "Stage: New lead → Contacted"));
+      l.stage = "Contacted";
+    }
+  }
+  if (a.stage && a.stage !== l.stage) {
+    l.activity.push(newActivity(by, "Note", `Stage: ${l.stage} → ${a.stage}`));
+    l.stage = a.stage;
+  }
+  if (a.next !== undefined) applyInput(l, { nextFollowUp: a.next });
+  l.updatedAt = new Date().toISOString();
+}
+
+/** Why a lead can't have had a message on this channel, or "". */
+export function cantReach(l: Pick<Lead, "mobile" | "email" | "whatsappOk">, channel: string): string {
+  if (channel === "WhatsApp") return l.whatsappOk === "No" ? "Said no to WhatsApp" : waTo(l.mobile) ? "" : "No number";
+  if (channel === "Call") return l.mobile ? "" : "No number";
+  if (channel === "Email") return l.email ? "" : "No email";
+  return "";
+}
+/** Suppliers start unticked when logging for many: a buyers' message doesn't go to them. */
+export const isSupplier = (l: Pick<Lead, "segment" | "notes">) => l.segment === "Supplier" || /\bsupplier, not a buyer\b/i.test(l.notes);
+
+export type ManyResult = { logged: number; unreachable: number; already: number };
+
+/** Logs one message on many leads at once. Pressing twice on the same day doesn't log it twice. */
+export function logMany(leads: Lead[], ids: readonly string[], a: Contact, by: string, batch: string): ManyResult {
+  const r: ManyResult = { logged: 0, unreachable: 0, already: 0 }, pick = new Set(ids), today = todayIST(), text = a.text.trim();
+  for (const l of leads) {
+    if (!pick.has(l.id)) continue;
+    if (cantReach(l, a.channel)) { r.unreachable++; continue; }
+    if (l.activity.some((x) => x.channel === a.channel && x.text === text && todayIST(new Date(x.at)) === today)) { r.already++; continue; }
+    const was: Before = { stage: l.stage, lastContact: l.lastContact, lastContactBy: l.lastContactBy, nextFollowUp: l.nextFollowUp, mailRound: l.mailRound };
+    const n = l.activity.length;
+    logOn(l, a, by);
+    if (a.channel === "Email") l.mailRound = String((Number(l.mailRound) || 0) + 1);
+    for (const x of l.activity.slice(n)) x.batch = batch;
+    if (l.activity[n]) l.activity[n].was = was;
+    r.logged++;
+  }
+  return r;
+}
+
+/** Takes back a logMany. A lead someone has worked on since keeps its stage and dates and only loses the entry. */
+export function undoMany(leads: Lead[], batch: string): number {
+  let n = 0;
+  for (const l of leads) {
+    const first = l.activity.find((x) => x.batch === batch && x.was);
+    if (!first) continue;
+    const untouched = l.activity.at(-1)?.batch === batch;
+    l.activity = l.activity.filter((x) => x.batch !== batch);
+    if (untouched) Object.assign(l, first.was);
+    l.updatedAt = new Date().toISOString();
+    n++;
+  }
+  return n;
 }
 
 /** wa.me link for a lead's mobile, with optional text. */

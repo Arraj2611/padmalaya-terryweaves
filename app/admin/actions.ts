@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/admin/auth";
-import { createLead, deleteActivity, deleteLead, importLeads, logActivity, saveLead } from "@/lib/admin/leads";
-import { FIELDS, parseCsv, rowsToInputs, type LeadInput } from "@/lib/admin/leads-model";
+import { createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, undoManyLeads } from "@/lib/admin/leads";
+import { CHANNELS, FIELDS, STAGES, isoDate, parseCsv, rowsToInputs, type LeadInput, type ManyResult } from "@/lib/admin/leads-model";
 import { sendSignInLink } from "@/lib/admin/mailer";
 import { addItem, deleteAddedItem, resetItem, saveChapterLead, saveItem, type ProductForm } from "@/lib/admin/products";
 import { LINK_MINUTES, isAdminEmail, sessionSecret, signToken, verifyToken } from "@/lib/admin/session";
@@ -87,6 +87,32 @@ export async function logActivityAction(fd: FormData) {
   const next = fd.has("next") ? s(fd, "next") : undefined;
   await logActivity(id, { channel: s(fd, "channel") || "Note", text: s(fd, "text"), next, stage: s(fd, "stage") || undefined }, me.email);
   redirect(`/admin/leads/${id}?logged=1#activity`);
+}
+
+export type ManyState = { done?: ManyResult & { batch: string; channel: string }; undone?: number; error?: string };
+
+/** "Log for many": the same contact on every ticked lead, and its undo. */
+export async function logManyAction(prev: ManyState, fd: FormData): Promise<ManyState> {
+  const me = await requireAdmin();
+  try {
+    const undo = s(fd, "undo");
+    if (undo) {
+      const undone = await undoManyLeads(undo.slice(0, 40));
+      revalidatePath("/admin", "layout");
+      return { undone };
+    }
+    const ids = fd.getAll("lead").filter((v): v is string => typeof v === "string").slice(0, 12000);
+    const channel = s(fd, "channel"), stage = s(fd, "stage"), next = s(fd, "next"), text = s(fd, "text").trim();
+    if (!ids.length) return { error: "Tick at least one lead." };
+    if (!text) return { error: "Write what you sent, so the history makes sense later." };
+    if (!(CHANNELS as readonly string[]).includes(channel) || (stage && !(STAGES as readonly string[]).includes(stage))) return { error: "Pick how you contacted them." };
+    const done = await logManyLeads(ids, { channel, text, stage: stage || undefined, next: isoDate(next) || undefined }, me.email);
+    revalidatePath("/admin", "layout");
+    return { done: { ...done, channel } };
+  } catch (err) {
+    console.error("log for many failed", err);
+    return { ...prev, error: "That didn't save, so nothing changed. Try again in a minute." };
+  }
 }
 
 export async function deleteActivityAction(fd: FormData) {

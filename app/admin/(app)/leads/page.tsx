@@ -3,7 +3,7 @@ import { listLeads } from "@/lib/admin/leads";
 import { GRADES, SEGMENTS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
 import { filterFrom, filterLeads, filterQuery } from "@/lib/admin/lead-filter";
 import Avatar from "@/components/admin/Avatar";
-import { IDownload, IFilter, IPhone, IPlus, ISearch, IUpload, IWhatsApp } from "@/components/admin/icons";
+import { IDownload, IFilter, INote, IPhone, IPlus, ISearch, IUpload, IWhatsApp } from "@/components/admin/icons";
 import { DueBadge, HotBadge, Notice, PageHead, StageBadge } from "@/components/admin/ui";
 
 type SP = Record<string, string | undefined>;
@@ -41,6 +41,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
       <PageHead title="Leads" sub={`${leads.length} of ${all.length}${filtered ? " shown" : ""}`}>
         <Link className="btn" href="/admin/leads/new"><IPlus size={18} /> Add</Link>
         <Link className="btn quiet" href="/admin/leads/import"><IUpload size={18} /> Import</Link>
+        {leads.length > 0 && <Link className="btn quiet" href={`/admin/leads/log${qs ? `?${qs}` : ""}`} title="Log one message on all the leads shown"><INote size={18} /> Log for many</Link>}
         <a className="btn quiet" href={`/api/admin/leads/export?format=xlsx${qs ? `&${qs}` : ""}`} title={filtered ? "Download these leads as Excel" : "Download all leads as Excel"}>
           <IDownload size={18} /> Excel
         </a>
