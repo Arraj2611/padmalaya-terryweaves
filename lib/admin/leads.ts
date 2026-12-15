@@ -1,6 +1,6 @@
 import "server-only";
 import { readJson, update } from "./store";
-import { EMPTY_LEADS, addSlip, applyInput, attachSlip, confirmSlip, hotValue, isHot, logMany, logOn, newActivity, newLead, sameLead, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult, type WhatsAppSlip } from "./leads-model";
+import { EMPTY_LEADS, addSlip, applyInput, attachSlip, confirmSlip, hotValue, isHot, logMany, logOn, newActivity, newLead, reopen, sameLead, slipNeverCame, todayIST, undoMany, type Contact, type Lead, type LeadInput, type LeadsDoc, type ManyResult, type WhatsAppSlip } from "./leads-model";
 
 const PATH = "crm/leads.json";
 
@@ -112,6 +112,7 @@ export async function recordEnquiry(e: { name: string; company: string; email: s
       const match = doc.leads.find((l) => sameLead(l, input));
       if (match) {
         match.activity.push(newActivity("website", "Email", text));
+        reopen(match);
         if (!match.nextFollowUp || match.nextFollowUp > todayIST()) match.nextFollowUp = todayIST();
         match.updatedAt = new Date().toISOString();
         return;
@@ -139,3 +140,4 @@ export const confirmSlipLead = (id: string, who: { name: string; phone: string }
   update<LeadsDoc, string | null>(PATH, EMPTY_LEADS, (doc) => confirmSlip(doc.leads, id, who, by));
 export const attachSlipTo = (id: string, code: string, by: string) =>
   update<LeadsDoc, ReturnType<typeof attachSlip>>(PATH, EMPTY_LEADS, (doc) => attachSlip(doc.leads, id, code, by));
+export const slipNeverCameLead = (id: string, by: string) => update<LeadsDoc, boolean>(PATH, EMPTY_LEADS, (doc) => slipNeverCame(doc.leads, id, by));

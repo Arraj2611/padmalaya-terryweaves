@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { UNCONFIRMED_MAX, addSlip, attachSlip, cantReach, confirmSlip, dueState, hotFirst, hotValue, isHot, isSupplier, isUnconfirmed, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, slipRef, toCsv, undoMany, waTo } from "./leads-model";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { UNCONFIRMED_MAX, addSlip, attachSlip, cantReach, confirmSlip, dueState, hotFirst, hotValue, isHot, isSupplier, isUnconfirmed, isoDate, logMany, logOn, newLead, parseCsv, phone, rowsToInputs, sameLead, slipNeverCame, slipRef, toCsv, undoMany, waTo, type Lead } from "./leads-model";
 
 describe("lead helpers", () => {
   it("reads dates the way the sheet writes them", () => {
@@ -192,6 +192,45 @@ describe("WhatsApp slips", () => {
     expect(attachSlip(l, l[1].id, "PT-22222", "me")).toEqual({ result: "missing" });
     expect(attachSlip(l, l[1].id, "hi", "me")).toEqual({ result: "nocode" });
     expect(attachSlip(l, "nope", "PT-7K3QX", "me")).toBeNull();
+  });
+
+  describe("several slips from one customer", () => {
+    afterEach(() => void vi.useRealTimers());
+    const day = (d: string) => vi.useFakeTimers().setSystemTime(new Date(`${d}T10:00:00+05:30`));
+    const slips = (l: Lead) => l.activity.filter((a) => a.text.startsWith("WhatsApp slip")).length;
+
+    it("keeps every list on the same lead: same phone, another phone, and a repeat order", () => {
+      day("2026-12-16");
+      const l = [fair()];
+      addSlip(l, slip());
+      attachSlip(l, l[0].id, "PT-7K3QX", "me");
+      addSlip(l, slip({ text: "1. Bath Mats" })); // same phone, new list: joins by itself
+      addSlip(l, slip({ ref: "PT-ABCDE", text: "1. Napkin (Plain)" })); // another phone: waits
+      expect(l).toHaveLength(2);
+      attachSlip(l, l[0].id, "PT-ABCDE", "me");
+      addSlip(l, slip({ ref: "PT-ABCDE", text: "1. Bath Robe (Waffle)" })); // that phone is known now too
+      expect([l.length, slips(l[0]), l[0].tags]).toEqual([1, 4, "PT-7K3QX, PT-ABCDE"]);
+      expect(addSlip(l, slip())).toBe("same"); // a second tap
+      day("2027-01-20");
+      expect(addSlip(l, slip())).toBe("noted"); // the same list a month later
+      expect([slips(l[0]), l[0].nextFollowUp]).toEqual([5, "2027-01-20"]);
+    });
+
+    it("opens a won customer again, so the new list shows as due", () => {
+      const l = [fair()];
+      l[0].stage = "Won";
+      addSlip(l, slip({ phone: "9840000001" }));
+      expect([l[0].stage, dueState(l[0])]).toEqual(["Contacted", "today"]);
+    });
+
+    it("brings back a slip we had written off when the buyer tries again", () => {
+      const l: Lead[] = [];
+      addSlip(l, slip());
+      slipNeverCame(l, l[0].id, "me");
+      expect([l[0].stage, l[0].flag]).toEqual(["Lost", ""]);
+      addSlip(l, slip({ text: "1. Bath Mats" }));
+      expect([l.length, l[0].stage, isUnconfirmed(l[0]), dueState(l[0])]).toEqual([1, "New lead", true, "today"]);
+    });
   });
 
   it("stops taking slips when far too many wait unmatched", () => {

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/admin/auth";
-import { attachSlipTo, confirmSlipLead, createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, undoManyLeads } from "@/lib/admin/leads";
+import { attachSlipTo, confirmSlipLead, createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, slipNeverCameLead, undoManyLeads } from "@/lib/admin/leads";
 import { CHANNELS, FIELDS, STAGES, isoDate, parseCsv, rowsToInputs, type LeadInput, type ManyResult } from "@/lib/admin/leads-model";
 import { sendSignInLink } from "@/lib/admin/mailer";
 import { addItem, deleteAddedItem, resetItem, saveChapterLead, saveItem, type ProductForm } from "@/lib/admin/products";
@@ -120,8 +120,7 @@ export async function slipAction(fd: FormData) {
   const me = await requireAdmin();
   const id = s(fd, "id");
   if (s(fd, "answer") === "no") {
-    await saveLead(id, { flag: "" }, me.email);
-    await logActivity(id, { channel: "Note", text: "The slip never came on WhatsApp.", stage: "Lost", next: "" }, me.email);
+    await slipNeverCameLead(id, me.email);
     redirect("/admin/leads?flag=1&saved=1");
   }
   const to = await confirmSlipLead(id, { name: s(fd, "name").slice(0, 100), phone: s(fd, "phone").slice(0, 40) }, me.email);

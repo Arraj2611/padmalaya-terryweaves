@@ -205,6 +205,15 @@ const SLIP_NAME = "WhatsApp slip ";
 /** Slips nobody has matched to a chat yet. More than this and something is filling the list, so new ones are dropped. */
 export const UNCONFIRMED_MAX = 300;
 export const isUnconfirmed = (l: Pick<Lead, "flag">) => l.flag.startsWith("Not confirmed:");
+const notConfirmed = (ref: string) => `Not confirmed: look for "Slip no. ${ref}" in WhatsApp. They opened WhatsApp, but may not have pressed send.`;
+const NEVER_CAME = "The slip never came on WhatsApp.";
+
+/** A won or lost customer asking again is open again, or the new enquiry would never show as due. */
+export function reopen(l: Lead) {
+  if (l.stage !== "Won" && l.stage !== "Lost") return;
+  l.activity.push(newActivity("website", "Note", `Stage: ${l.stage} → Contacted (asked again)`));
+  l.stage = "Contacted";
+}
 const realMobile = (v: string) => (/^\+\d{10,15}$/.test(phone(v)) ? phone(v) : "");
 
 /**
@@ -222,7 +231,7 @@ export function addSlip(leads: Lead[], s: WhatsAppSlip, source = "Website WhatsA
     if (leads.filter(isUnconfirmed).length >= UNCONFIRMED_MAX) return "full";
     l = newLead({
       company: name || SLIP_NAME + s.ref, contact: name, mobile, products: s.products, source, tags: s.ref, nextFollowUp: todayIST(), whatsappOk: mobile ? "Yes" : "Ask",
-      flag: `Not confirmed: look for "Slip no. ${s.ref}" in WhatsApp. They opened WhatsApp, but may not have pressed send.`,
+      flag: notConfirmed(s.ref),
     });
     l.activity.push(newActivity("website", "WhatsApp", text));
     leads.push(l);
@@ -232,7 +241,12 @@ export function addSlip(leads: Lead[], s: WhatsAppSlip, source = "Website WhatsA
     if (name && !l.contact) applyInput(l, { contact: name, company: l.company.startsWith(SLIP_NAME) ? name : l.company });
     if (mobile && !l.mobile) applyInput(l, { mobile, whatsappOk: "Yes" });
   }
-  if (l.activity.some((a) => a.by === "website" && a.text === text)) return "same";
+  // the same list again on the same day is a second tap; on another day it is a repeat order
+  if (l.activity.some((a) => a.by === "website" && a.text === text && todayIST(new Date(a.at)) === todayIST())) return "same";
+  if (l.stage === "Lost" && !l.flag && l.activity.some((a) => a.text === NEVER_CAME)) {
+    l.stage = "New lead"; // we had written this buyer's slip off: wait for a match again
+    l.flag = notConfirmed(s.ref);
+  } else reopen(l);
   l.activity.push(newActivity("website", "WhatsApp", text));
   l.nextFollowUp = todayIST();
   l.updatedAt = new Date().toISOString();
@@ -273,6 +287,15 @@ export function attachSlip(leads: Lead[], id: string, code: string, by: string):
   if (!isUnconfirmed(at)) return { result: "elsewhere", other: at.company || at.contact };
   joinSlip(leads, at, lead, by);
   return { result: "attached" };
+}
+
+/** The slip never turned up: closes the lead. If the buyer sends another list later, addSlip opens it again. */
+export function slipNeverCame(leads: Lead[], id: string, by: string): boolean {
+  const l = leads.find((x) => x.id === id);
+  if (!l) return false;
+  l.flag = "";
+  logOn(l, { channel: "Note", text: NEVER_CAME, stage: "Lost", next: "" }, by);
+  return true;
 }
 
 /** The slip did arrive on WhatsApp: puts a name and number to it, or joins it to the lead that already has that number. Returns the lead to show. */
