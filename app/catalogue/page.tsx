@@ -8,7 +8,8 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Loupe from "@/components/Loupe";
 import OffscreenPause from "@/components/OffscreenPause";
-import { CHAPTERS, imgSrc } from "@/lib/catalogue";
+import { imgSrc, type Chapter as ChapterData } from "@/lib/catalogue";
+import { getChapters } from "@/lib/catalogue-live";
 import { SITE } from "@/lib/site";
 import "./catalogue.css";
 
@@ -29,7 +30,10 @@ export const metadata: Metadata = {
   },
 };
 
-const itemList = {
+// Built at deploy time and rebuilt when the admin saves a product change (revalidatePath), or hourly at most.
+export const revalidate = 3600;
+
+const itemList = (CHAPTERS: readonly ChapterData[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Padmalaya Terryweaves catalogue",
@@ -40,18 +44,19 @@ const itemList = {
     url: `${SITE.url}/catalogue?d=${it.id}`,
     image: `${SITE.url}${imgSrc(it.img, 960)}`,
   })),
-};
+});
 
-export default function CataloguePage() {
+export default async function CataloguePage() {
+  const CHAPTERS = await getChapters();
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
       <Header />
-      <CatalogueProvider>
+      <CatalogueProvider chapters={CHAPTERS}>
         <main id="main" className="cat">
-          <CatalogueHero />
+          <CatalogueHero chapters={CHAPTERS} />
           {CHAPTERS.map((c) => (
             <Chapter key={c.id} c={c} />
           ))}
@@ -62,7 +67,7 @@ export default function CataloguePage() {
       <Footer />
       <Loupe />
       <OffscreenPause />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList(CHAPTERS)).replace(/</g, "\\u003c") }} />
     </>
   );
 }

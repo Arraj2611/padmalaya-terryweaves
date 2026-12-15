@@ -2,13 +2,13 @@
 // The design sheet: the large render with the pick glass, the live shade preview, sizes, and the quote buttons.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import gsap from "gsap";
-import { ITEMS, chapterOf, imgSrc, largeSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
+import { imgSrc, largeSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
 import { Dye } from "@/lib/dye";
 import { attachLoupe, dyeYarn, hideLoupe, inspect, setYarn } from "@/lib/loupe";
 import { loadImage } from "@/lib/reveal";
 import { waLink } from "@/lib/site";
 import { SLIP_MAX, describeLine, type SlipLine } from "@/lib/slip";
-import { useCatalogue, type SheetState } from "./CatalogueProvider";
+import { useCatalogue, useCatalogueData, type SheetState } from "./CatalogueProvider";
 import { reducedMotion } from "./unveil/useUnveil";
 
 type Props = { state: SheetState | null; onShade(s: string | null): void; onStep(d: 1 | -1): void; onClose(): void };
@@ -21,6 +21,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
   const [sizes, setSizes] = useState<number[]>([]);
   const [last, setLast] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
+  const { chapterOf, items } = useCatalogueData();
   const list = chapterOf(it).items, idx = list.indexOf(it);
   const realName = it.realName ?? "As shown";
   const hex = shadeByName(it, shade)?.[1] ?? "";
@@ -78,7 +79,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
       </div>
       <div className="cat-sh-acts">
         <button className="btn" type="button" id="cat-sh-add" onClick={add}>{full ? "Your slip is full (30 lines)" : added ? "Added to your slip ✓" : "Add to sample slip"}</button>
-        <a className="btn btn-quiet" href={waLink(`Hello Padmalaya Terryweaves, I'd like a quote for: ${describeLine(line)}. (From your online catalogue.)`)} target="_blank" rel="noopener">
+        <a className="btn btn-quiet" href={waLink(`Hello Padmalaya Terryweaves, I'd like a quote for: ${describeLine(line, items)}. (From your online catalogue.)`)} target="_blank" rel="noopener">
           Ask on WhatsApp
         </a>
       </div>
@@ -89,6 +90,7 @@ function Info({ it, shade, onShade, onClose, onAdd }: { it: Item; shade: string 
 
 export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   const { slip, addLine } = useCatalogue();
+  const { items: ITEMS, chapterOf } = useCatalogueData();
   const last = useRef<SheetState | null>(null);
   if (state) last.current = state;
   const cur = state ?? last.current;
@@ -100,7 +102,7 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   const [gl, setGl] = useState(false);
   const [ready, setReady] = useState<string | null>(null); // the item whose large picture has arrived
   const large = it && ready === it.id ? largeSrc(it) : it ? imgSrc(it.img, 960) : "";
-  const dyed = !!(it?.shades && gl);
+  const dyed = !!(it?.shades && it.map && gl);
   const hex = it ? shadeByName(it, cur?.shade ?? null)?.[1] ?? null : null;
 
   useEffect(() => {

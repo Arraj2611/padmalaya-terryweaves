@@ -224,7 +224,7 @@
 }
 @media (max-width: 1080px) { .cat-hangers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .cat-hangers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.cat-loom canvas, .cat-loom img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cat-loom canvas, .cat-loom img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cat-loom canvas { display: none; }
 .cat-sheen {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;

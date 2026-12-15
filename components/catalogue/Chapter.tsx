@@ -4,6 +4,7 @@ import ItemCard from "./ItemCard";
 import Pic from "./Pic";
 import SizeScale from "./SizeScale";
 import type { ScaleKind } from "@/lib/scale";
+import { countWord } from "@/lib/catalogue-overrides";
 import Bloom from "./unveil/Bloom";
 import Fan from "./unveil/Fan";
 import Loom from "./unveil/Loom";
@@ -19,7 +20,7 @@ function Terry({ items }: { items: readonly Item[] }) {
   return (
     <>
       <Stack items={items} />
-      <h3 className="cat-sub">All eleven designs</h3>
+      <h3 className="cat-sub">All {countWord(items.length)} designs</h3>
       <p className="cat-sub-note">Tap a design to see it large, try it in another shade, and add it to your slip. Colours on screen are a guide only.</p>
       <div className="cat-cards" id="cat-cards-terry">
         {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
@@ -41,7 +42,7 @@ function Napkins({ items }: { items: readonly Item[] }) {
       <div className="cat-split">
         <Fan />
         <div className="cat-copy">
-          <h3 className="cat-sub cat-sub-top">Five styles</h3>
+          <h3 className="cat-sub cat-sub-top">{countWord(items.length, true)} styles</h3>
           <p>Tap a style to see it large and try it in another shade.</p>
           <div className="cat-cards cat-cards-3" id="cat-cards-napkins">
             {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
@@ -82,7 +83,8 @@ function Bath({ items }: { items: readonly Item[] }) {
 }
 
 function Jacquard({ items }: { items: readonly Item[] }) {
-  return <Loom items={items.slice(1)} sizes={CARD} />;
+  const styles = items.slice(1);
+  return <Loom items={styles.length ? styles : items} sizes={CARD} />;
 }
 
 function Patta({ items }: { items: readonly Item[] }) {
@@ -100,9 +102,13 @@ function Patta({ items }: { items: readonly Item[] }) {
           <button className="btn cat-btn-zari" type="button" data-open="patta">See it large</button>
         </div>
       </div>
-      <h3 className="cat-sub">Six styles, down off the rail</h3>
-      <p className="cat-sub-note">One with a solid body and a border band, five striped all over. Tap a style to see the weave up close.</p>
-      <Rail items={styles} sizes={CARD} />
+      {styles.length > 0 && (
+        <>
+          <h3 className="cat-sub">{countWord(styles.length, true)} {styles.length > 1 ? "styles" : "style"}, down off the rail</h3>
+          <p className="cat-sub-note">Solid bodies with a border band, and stripes all over. Tap a style to see the weave up close.</p>
+          <Rail items={styles} sizes={CARD} />
+        </>
+      )}
       <h3 className="cat-sub">Sizes, drawn to scale</h3>
       {scale("patta")}
       <div className="cat-pair">

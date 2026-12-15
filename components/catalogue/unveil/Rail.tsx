@@ -38,7 +38,7 @@ function Hung({ it, sizes }: { it: Item; sizes: string }) {
     };
   });
   return (
-    <div ref={ref} className="cat-hung" style={{ "--roll": it.real![0], "--roll2": it.real![1] } as CSSProperties}>
+    <div ref={ref} className="cat-hung" style={{ "--roll": it.real?.[0] ?? "#7F1831", "--roll2": it.real?.[1] ?? "#D4981F" } as CSSProperties}>
       <ItemCard it={it} sizes={sizes} />
       <span className="cat-roll" aria-hidden="true" />
     </div>

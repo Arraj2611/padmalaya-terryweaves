@@ -1,17 +1,21 @@
-import { ITEMS } from "@/lib/catalogue";
+import { ITEMS, type Chapter } from "@/lib/catalogue";
 import Pic from "./Pic";
 import StillLife from "./StillLife";
 
 const BALES = [
-  { href: "#terry", img: "t-peacock", w: ITEMS.peacock.w, h: ITEMS.peacock.h, name: "Terry Towels", note: "11 designs, 5 sizes" },
-  { href: "#napkins", img: "n-plain", w: ITEMS.plain.w, h: ITEMS.plain.h, name: "Napkins", note: "5 styles, 3 sizes" },
+  { href: "#terry", img: "t-peacock", w: ITEMS.peacock.w, h: ITEMS.peacock.h, name: "Terry Towels", note: "{terry} designs, 5 sizes" },
+  { href: "#napkins", img: "n-plain", w: ITEMS.plain.w, h: ITEMS.plain.h, name: "Napkins", note: "{napkins} styles, 3 sizes" },
   { href: "#bouquets", img: "b-cone", w: ITEMS.cone.w, h: ITEMS.cone.h, name: "Napkin Bouquets", note: "Baskets, cones and stems" },
   { href: "#bath", img: "mat", w: ITEMS.mat.w, h: ITEMS.mat.h, name: "Bath Linen", note: "Robes, mats and sets" },
-  { href: "#jacquard", img: "jacquard", w: ITEMS.jacquard.w, h: ITEMS.jacquard.h, name: "Jacquard Chaddars", note: "4 styles, woven-in motifs" },
-  { href: "#patta", img: "patta", w: ITEMS.patta.w, h: ITEMS.patta.h, name: "Patta Chaddars", note: "6 styles, deep stripes" },
+  { href: "#jacquard", img: "jacquard", w: ITEMS.jacquard.w, h: ITEMS.jacquard.h, name: "Jacquard Chaddars", note: "{jacquard} styles, woven-in motifs" },
+  { href: "#patta", img: "patta", w: ITEMS.patta.w, h: ITEMS.patta.h, name: "Patta Chaddars", note: "{patta} styles, deep stripes" },
 ];
 
-export default function CatalogueHero() {
+export default function CatalogueHero({ chapters }: { chapters: readonly Chapter[] }) {
+  const count = (id: string) => String(chapters.find((c) => c.id === id)?.items.length ?? 0);
+  const styles = (id: string) => String(Math.max(1, Number(count(id)) - 1)); // the first is the group picture
+  const note = (n: string) => n.replace("{terry}", count("terry")).replace("{napkins}", count("napkins"))
+    .replace("{jacquard}", styles("jacquard")).replace("{patta}", styles("patta"));
   return (
     <section className="cat-cover" id="cover" aria-labelledby="h-cover">
       <div className="wrap">
@@ -38,7 +42,7 @@ export default function CatalogueHero() {
           {BALES.map((b) => (
             <a key={b.href} className="cat-bale" href={b.href}>
               <Pic base={b.img} w={b.w} h={b.h} alt="" sizes="64px" />
-              <span><b>{b.name}</b><small>{b.note}</small></span>
+              <span><b>{b.name}</b><small>{note(b.note)}</small></span>
             </a>
           ))}
         </nav>

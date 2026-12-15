@@ -1,0 +1,138 @@
+import "server-only";
+import { readJson, update } from "./store";
+import { EMPTY_LEADS, applyInput, hotValue, isHot, newLead, sameLead, todayIST, type Activity, type Lead, type LeadInput, type LeadsDoc } from "./leads-model";
+
+const PATH = "crm/leads.json";
+
+export async function listLeads(): Promise<Lead[]> {
+  return (await readJson<LeadsDoc>(PATH, EMPTY_LEADS)).data.leads;
+}
+
+export async function getLead(id: string): Promise<Lead | null> {
+  return (await listLeads()).find((l) => l.id === id) ?? null;
+}
+
+export async function createLead(input: LeadInput, by: string): Promise<Lead> {
+  return update<LeadsDoc, Lead>(PATH, EMPTY_LEADS, (doc) => {
+    const l = newLead(input);
+    l.activity.push(act(by, "Note", "Lead added"));
+    doc.leads.push(l);
+    return l;
+  });
+}
+
+function act(by: string, channel: string, text: string): Activity {
+  return { id: crypto.randomUUID().slice(0, 8), at: new Date().toISOString(), by, channel, text: text.slice(0, 2000) };
+}
+
+/** Saves the fields given, and logs stage changes. Returns null when the lead no longer exists. */
+export async function saveLead(id: string, input: LeadInput, by: string): Promise<Lead | null> {
+  return update<LeadsDoc, Lead | null>(PATH, EMPTY_LEADS, (doc) => {
+    const l = doc.leads.find((x) => x.id === id);
+    if (!l) return null;
+    const stage = l.stage;
+    applyInput(l, input);
+    if (l.stage !== stage) l.activity.push(act(by, "Note", `Stage: ${stage} → ${l.stage}`));
+    l.updatedAt = new Date().toISOString();
+    return l;
+  });
+}
+
+/** Logs a contact or a note; a contact also sets last contact and, if given, the next follow-up. */
+export async function logActivity(id: string, a: { channel: string; text: string; next?: string; stage?: string }, by: string) {
+  return update<LeadsDoc, Lead | null>(PATH, EMPTY_LEADS, (doc) => {
+    const l = doc.leads.find((x) => x.id === id);
+    if (!l) return null;
+    const text = a.text.trim() || (a.channel === "Note" ? "" : `${a.channel} contact`);
+    if (text) l.activity.push(act(by, a.channel, text));
+    if (a.channel !== "Note") {
+      l.lastContact = todayIST();
+      l.lastContactBy = a.channel;
+      if (l.stage === "New lead" && !a.stage) {
+        l.activity.push(act(by, "Note", "Stage: New lead → Contacted"));
+        l.stage = "Contacted";
+      }
+    }
+    if (a.stage && a.stage !== l.stage) {
+      l.activity.push(act(by, "Note", `Stage: ${l.stage} → ${a.stage}`));
+      l.stage = a.stage;
+    }
+    if (a.next !== undefined) applyInput(l, { nextFollowUp: a.next });
+    l.updatedAt = new Date().toISOString();
+    return l;
+  });
+}
+
+export async function deleteActivity(id: string, activityId: string) {
+  await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
+    const l = doc.leads.find((x) => x.id === id);
+    if (l) l.activity = l.activity.filter((a) => a.id !== activityId);
+  });
+}
+
+export async function deleteLead(id: string) {
+  await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
+    doc.leads = doc.leads.filter((l) => l.id !== id);
+  });
+}
+
+export type ImportResult = { added: number; updated: number; skipped: number };
+
+/** Adds new leads; a row matching an existing lead fills only its empty fields (never overwrites your edits). */
+export async function importLeads(inputs: LeadInput[], by: string, source: string): Promise<ImportResult> {
+  return update<LeadsDoc, ImportResult>(PATH, EMPTY_LEADS, (doc) => {
+    const r: ImportResult = { added: 0, updated: 0, skipped: 0 };
+    for (const input of inputs.slice(0, 2000)) {
+      const match = doc.leads.find((l) => sameLead(l, input));
+      if (match) {
+        const fill: LeadInput = {};
+        for (const [k, v] of Object.entries(input) as [keyof LeadInput, string][]) {
+          const have = String(match[k] ?? "").trim();
+          if (v && !have) fill[k] = v;
+          // New notes from a second card or a later import are added below the old ones, never lost.
+          else if (k === "notes" && v && !have.includes(v.trim())) fill.notes = `${have}\n${v.trim()}`;
+          // A tick on a later card makes an existing lead Hot.
+          else if (k === "hot" && hotValue(v) === "Yes" && !isHot(match)) fill.hot = "Yes";
+        }
+        if (Object.keys(fill).length) {
+          applyInput(match, fill);
+          match.updatedAt = new Date().toISOString();
+          r.updated++;
+        } else r.skipped++;
+        continue;
+      }
+      const l = newLead({ source, ...input });
+      l.activity.push(act(by, "Note", `Imported from ${source}`));
+      doc.leads.push(l);
+      r.added++;
+    }
+    return r;
+  });
+}
+
+/** A website enquiry becomes a lead (or a note on the existing lead with that mobile or email). Never throws. */
+export async function recordEnquiry(e: { name: string; company: string; email: string; phone: string; city?: string; product?: string; message: string; type: string }) {
+  try {
+    const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
+    const source = preview ? "Website enquiry (preview test)" : "Website enquiry";
+    const input: LeadInput = {
+      company: e.company || e.name, contact: e.name, email: e.email, mobile: e.phone, city: e.city ?? "",
+      products: e.product ?? "", source, nextFollowUp: todayIST(), whatsappOk: "Yes",
+    };
+    const text = `${e.type === "order" ? "Order enquiry" : "Website message"}: ${e.message}`.slice(0, 2000);
+    await update<LeadsDoc>(PATH, EMPTY_LEADS, (doc) => {
+      const match = doc.leads.find((l) => sameLead(l, input));
+      if (match) {
+        match.activity.push(act("website", "Email", text));
+        if (!match.nextFollowUp || match.nextFollowUp > todayIST()) match.nextFollowUp = todayIST();
+        match.updatedAt = new Date().toISOString();
+        return;
+      }
+      const l = newLead(input);
+      l.activity.push(act("website", "Email", text));
+      doc.leads.push(l);
+    });
+  } catch (err) {
+    console.error("Could not record the enquiry as a lead", err);
+  }
+}

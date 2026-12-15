@@ -163,10 +163,10 @@ export const CHAPTERS: readonly Chapter[] = [
     facts: [["Robes", "White, shawl collar, belted"], ["Mats", "Greek-key border, six shades"], ["Sets", "Towels, robe and mat as one set"]] },
   { id: "jacquard", n: 5, title: "Jacquard Chaddars", tag: "Bale 5 of 6 · Solapur's woven bedsheet", tone: "deep", items: [JACQUARD, ...JACQUARDS],
     lead: "The design is woven into the cloth on Jacquard looms, not printed on it, so it can't crack or peel.",
-    facts: [["Sizes", "6090 · 72100"], ["Styles", "Lattice, heart, vine and diamond"], ["Colours", "Five grounds shown here"]] },
+    facts: [["Sizes", "6090 · 72100"], ["Styles", "Flowers, hearts, vines and diamonds"], ["Colours", "Five grounds shown here"]] },
   { id: "patta", n: 6, title: "Patta Chaddars", tag: "Bale 6 of 6 · stripes, and nothing but", tone: "deep", items: [PATTA, ...PATTAS],
     lead: "Solapur's striped everyday chaddar in heavy cotton, in deep, earthy colours.",
-    facts: [["Sizes", "18″ × 120″ to 15′ × 10′, six in all"], ["Styles", "Border Band, and five all-over stripes"], ["Finish", "Knotted tassels in the cloth's colours"]] },
+    facts: [["Sizes", "18″ × 120″ to 15′ × 10′, six in all"], ["Styles", "Border bands and all-over stripes"], ["Finish", "Knotted tassels in the cloth's colours"]] },
 ];
 
 export const ITEMS: Readonly<Record<string, Item>> = Object.fromEntries(CHAPTERS.flatMap((c) => c.items.map((i) => [i.id, i])));
@@ -188,9 +188,11 @@ export const FORBIDDEN: readonly RegExp[] = [
 ];
 
 export const chapterOf = (item: Item): Chapter => CHAPTERS.find((c) => c.id === item.kind)!;
-export const imgSrc = (base: string, w: 160 | 480 | 960 | 1500) => `/catalogue/${base}-${w}.webp`;
+/** Built-in renders live in /catalogue; photos added in the admin are served from /media/catalogue/<id>/img. */
+export const imgSrc = (base: string, w: 160 | 480 | 960 | 1500) => (base.startsWith("/media/") ? `${base}-${w}.webp` : `/catalogue/${base}-${w}.webp`);
 /** The large picture on the design sheet: with its threads where we have them. */
 export const largeSrc = (it: Item) => imgSrc(it.img, it.yarn ? 1500 : 960);
+export const chapterIn = (chapters: readonly Chapter[], item: Item): Chapter => chapters.find((c) => c.id === item.kind)!;
 export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;

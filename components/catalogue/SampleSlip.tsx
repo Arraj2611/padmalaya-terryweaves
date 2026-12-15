@@ -2,9 +2,8 @@
 // The sample slip: the buyer's shortlist as a mill docket, sent in one go on WhatsApp, by email (the site's
 // enquiry form endpoint) or copied.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ITEMS, chapterOf } from "@/lib/catalogue";
 import { enquiryProduct, slipText, waSlipLink } from "@/lib/slip";
-import { useCatalogue } from "./CatalogueProvider";
+import { useCatalogue, useCatalogueData } from "./CatalogueProvider";
 import Pic from "./Pic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -22,6 +21,7 @@ function check(f: Record<Field, string>) {
 
 export default function SampleSlip({ open, onClose }: { open: boolean; onClose(): void }) {
   const { slip, removeLine, setQty } = useCatalogue();
+  const { items: ITEMS, chapterOf } = useCatalogueData();
   const panel = useRef<HTMLDivElement>(null);
   const startedAt = useRef(0);
   const [form, setForm] = useState(false);
@@ -86,7 +86,7 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "order", name: f.name, company: f.company, phone: f.phone, email: f.email,
-          product: enquiryProduct(slip), quantity: "", message: slipText(slip), website: f.website, startedAt: startedAt.current,
+          product: enquiryProduct(slip, ITEMS), quantity: "", message: slipText(slip, ITEMS), website: f.website, startedAt: startedAt.current,
         }),
       });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; preview?: boolean; error?: string };
@@ -102,7 +102,7 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(slipText(slip));
+      await navigator.clipboard.writeText(slipText(slip, ITEMS));
       setMsg("Copied. Paste it into WhatsApp or an email to us.");
     } catch {
       setMsg("Copying is blocked here; use Send on WhatsApp instead.");
@@ -158,7 +158,7 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
           )}
         </ul>
         <div className="cat-slip-foot">
-          <a className="btn cat-slip-wa" href={waSlipLink(slip)} target="_blank" rel="noopener">Send on WhatsApp</a>
+          <a className="btn cat-slip-wa" href={waSlipLink(slip, ITEMS)} target="_blank" rel="noopener">Send on WhatsApp</a>
           <button className="btn btn-quiet cat-slip-email-toggle" type="button" aria-expanded={form} onClick={() => setForm((x) => !x)}>Email the list</button>
           <button className="btn btn-quiet" type="button" onClick={copy}>Copy the list</button>
           {form && (

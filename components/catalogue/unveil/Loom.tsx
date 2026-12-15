@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { imgSrc, type Item } from "@/lib/catalogue";
+import { countWord } from "@/lib/catalogue-overrides";
 import { loadImage } from "@/lib/reveal";
 import ItemCard from "../ItemCard";
 import Pic from "../Pic";
@@ -211,7 +212,7 @@ export default function Loom({ items, sizes }: { items: readonly Item[]; sizes: 
       </div>
       <div>
         <div className="cat-copy">
-          <h3 className="cat-sub cat-sub-top">One loom, four styles</h3>
+          <h3 className="cat-sub cat-sub-top">One loom, {countWord(items.length)} {items.length > 1 ? "styles" : "style"}</h3>
           <p>
             Every Jacquard motif starts as a squared design chart, one square for each crossing of the threads. Change the
             chart, and the same loom weaves another cloth. Tap a style to see its threads and try it on another ground.
