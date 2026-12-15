@@ -73,7 +73,7 @@ function Bath({ items }: { items: readonly Item[] }) {
       <Steam />
       <div className="cat-copy">
         <h3 className="cat-sub cat-sub-top">The hotel room, in terry</h3>
-        <p>Robes in white terry with a shawl collar, a belt and two patch pockets. Mats with a Greek-key border in six shades: open the mat to try them.</p>
+        <p>Robes three ways: looped terry, waffle weave, or sheared terry, each in white or cream with a shawl collar and belt. Mats with a Greek-key border in six shades: open the mat to try them.</p>
         <div className="cat-cards cat-cards-3 cat-bath-cards" id="cat-cards-bath">
           {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
         </div>

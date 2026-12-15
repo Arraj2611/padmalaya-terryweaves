@@ -168,6 +168,8 @@
 .cat-steam .cat-soft { opacity: 0; }
 .cat-wisp { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 66%); opacity: 0; pointer-events: none; }
 .cat-bath-cards { margin-top: 24px; }
+.cat-bath-cards .cat-plate { aspect-ratio: .86; }
+.cat-bath-cards .cat-plate img { width: 96%; height: 94%; }
 
 /* chaddars: the loom and the stripes */
 .cat-tone-deep h2, .cat-tone-deep h3 { color: #F4F5F9; }

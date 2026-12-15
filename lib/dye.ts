@@ -13,7 +13,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h
 vec2 at(vec2 o){return texture2D(uMap,v+o*uPx).rg;}
 void main(){vec4 s=texture2D(uImg,v);vec3 c=s.rgb;
 vec2 m=(at(vec2(0.))*2.+at(vec2(.8,0.))+at(vec2(-.8,0.))+at(vec2(0.,.8))+at(vec2(0.,-.8)))/6.;
-bool two=mod(floor(texture2D(uMap,v).b*255./8.+.01),2.)>.5;float Lk=two?uL.y:uL.x;
+bool two=mod(floor(texture2D(uMap,v).b*255./8.+.01),2.)>.5;float Lk=two?uL.y:uL.x;if(floor(texture2D(uMap,v).b*255./16.+.01)==11.)m.y=0.; // waffle keeps its lie there, not whiteness
 vec3 a=uFrom.a>.5?c:dyed(c,two?uFromB:uFrom.rgb,m,Lk),b=uTo.a>.5?c:dyed(c,two?uToB:uTo.rgb,m,Lk);
 float fr=(1.-v.y)*.8+(n(v*vec2(110.,16.))*.6+n(v*vec2(22.,5.))*.4)*.2;
 float e=smoothstep(fr-.05,fr+.05,uProg*1.12);
@@ -36,7 +36,7 @@ function readCloth(img: HTMLImageElement, map: HTMLImageElement): number[][] {
   };
   const p = read(img), m = read(map);
   for (let i = 0; i < p.length; i += 4)
-    if (p[i + 3] > 250 && m[i] > 240 && m[i + 1] < 20) out[(m[i + 2] >> 3) & 1].push((0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255);
+    if (p[i + 3] > 250 && m[i] > 240 && (m[i + 1] < 20 || m[i + 2] >> 4 === 11)) out[(m[i + 2] >> 3) & 1].push((0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255);
   // the dark seam between towels and the brightest rim are not the colour of the cloth
   return out.map((v) => v.sort((a, b) => a - b).slice(Math.floor(v.length * 0.1), Math.ceil(v.length * 0.97)));
 }

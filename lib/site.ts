@@ -25,7 +25,7 @@ export const ORDER_HINTS: Record<(typeof PRODUCTS)[number], string> = {
   "Napkins": "Style, colours, quantity in dozens, delivery city",
   "Napkin bouquets": "Format, colours, logo or plain, quantity, event date, delivery city",
   "Bath mats": "Size, colours, packing, delivery city",
-  "Bath robes": "Sizes, quantity, logo or plain, delivery city",
+  "Bath robes": "Terry, waffle or sheared, white or cream, sizes, quantity, logo or plain, delivery city",
   "Jacquard chaddars": "Size, design, colours, packing, delivery city",
   "Patta chaddars": "Size, stripe colours, packing, delivery city",
   "More than one": "Products, sizes, GSM, colours, packing, delivery city",

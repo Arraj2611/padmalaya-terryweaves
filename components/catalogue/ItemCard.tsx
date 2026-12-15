@@ -11,6 +11,12 @@ export default function ItemCard({ it, sizes }: { it: Item; sizes: string }) {
       </span>
       <b>{it.name}</b>
       <em>{it.pile}</em>
+      {it.kind === "bath" && it.real && it.realName && it.shades && it.shades.length < 3 && (
+        <span className="cat-dots">
+          {[it.real[0], ...it.shades.map(([, h]) => h)].map((c) => <i key={c} style={{ background: c }} />)}
+          <span>{[it.realName, ...it.shades.map(([n]) => n)].join(" or ").replace(/ or (.)/g, (_, c: string) => ` or ${c.toLowerCase()}`)}</span>
+        </span>
+      )}
       {dots && (
         <span className="cat-dots">
           {it.real!.map((c) => (

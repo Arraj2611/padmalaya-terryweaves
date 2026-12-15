@@ -100,8 +100,15 @@ const BOUQUETS: Item[] = [
   B("bright", "Bright Basket", "Eight roses", "Eight bright napkin roses wrapped in pink net, in a wicker basket with a satin bow.", 1050, 1124),
   B("stems", "Single Stems", "One rose each", "Single napkin roses on green stems, each in its own cellophane sleeve with a bow. For guests, one by one.", 954, 1124),
 ];
+export const ROBE_SHADES: readonly Shade[] = [["Cream", "#EADBBE"]];
+const R = (id: string, name: string, pile: string, desc: string, L: number, alt: string): Item => ({
+  id, kind: "bath", name, pile, desc, img: id, map: `m-${id}`, yarn: yarn(239), w: 1180, h: 2000, L: [L], alt,
+  real: ["#F1F0EC", "#F1F0EC"], realName: "White", shades: ROBE_SHADES, sizesText: "Sizes to order", product: "Bath robes",
+});
 const BATH: Item[] = [
-  { id: "robe", kind: "bath", name: "Bath Robes", pile: "White terry", desc: "White terry robes with a shawl collar, a belt and two patch pockets, cut generously for hotel guests.", img: "robe", map: "m-robe", yarn: yarn(170), w: 840, h: 2000, alt: "A white terry bath robe on a wooden hanger, with a shawl collar, a tied belt and two patch pockets", sizesText: "Sizes to order", product: "Bath robes" },
+  R("robe", "Terry Robe", "Looped terry", "Classic looped terry, with a shawl collar, a tied belt and two patch pockets.", 0.9084, "A white looped terry bath robe on a wooden hanger, beside a swatch of its cloth"),
+  R("robe-waffle", "Waffle Robe", "Waffle weave", "A raised honeycomb weave, with a shawl collar, a tied belt and two patch pockets.", 0.9095, "A white waffle-weave bath robe on a wooden hanger, beside a swatch of its cloth"),
+  R("robe-sheared", "Sheared Robe", "Sheared terry", "Terry with its loops cut for a smooth, velvety face, with a shawl collar, a tied belt and two patch pockets.", 0.9095, "A white sheared terry bath robe on a wooden hanger, beside a swatch of its cloth"),
   { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, yarn: yarn(210), L: [0.2602], real: ["#1E45C3", "#1E45C3"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
   { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", map: "m-bath-set", yarn: yarn(260), w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 2754, 3060 and 3672", product: "More than one" },
 ];
@@ -166,8 +173,8 @@ export const CHAPTERS: readonly Chapter[] = [
     lead: "Napkins rolled into roses and wrapped as bouquets for weddings, events, felicitations and corporate gifting.",
     facts: [["Formats", "Baskets, cones and single stems"], ["Branding", "Logo print on request"], ["Orders", "Per piece, minimum about 20, by order type"]] },
   { id: "bath", n: 4, title: "Bath Linen", tag: "Bale 4 of 6 · for hotels, spas and salons", tone: "mist", items: BATH,
-    lead: "White terry robes, Greek-key bath mats, and sets matched with our towels.",
-    facts: [["Robes", "White, shawl collar, belted"], ["Mats", "Greek-key border, six shades"], ["Sets", "Towels, robe and mat as one set"]] },
+    lead: "Robes in terry, waffle and sheared terry, Greek-key bath mats, and sets matched with our towels.",
+    facts: [["Robes", "Terry, waffle or sheared; white or cream"], ["Mats", "Greek-key border, six shades"], ["Sets", "Towels, robe and mat as one set"]] },
   { id: "jacquard", n: 5, title: "Jacquard Chaddars", tag: "Bale 5 of 6 · Solapur's woven bedsheet", tone: "deep", items: [JACQUARD, ...JACQUARDS],
     lead: "The design is woven into the cloth on Jacquard looms, not printed on it, so it can't crack or peel.",
     facts: [["Sizes", "6090 · 72100"], ["Styles", "Flowers, hearts, vines and diamonds"], ["Colours", "Five grounds shown here"]] },

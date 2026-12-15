@@ -9,9 +9,9 @@ describe("catalogue data", () => {
   it("orders the six chapters", () =>
     expect(CHAPTERS.map((c) => c.id)).toEqual(["terry", "napkins", "bouquets", "bath", "jacquard", "patta"]));
 
-  it("counts the range", () => expect(CHAPTERS.map((c) => c.items.length)).toEqual([11, 5, 4, 3, 5, 7]));
+  it("counts the range", () => expect(CHAPTERS.map((c) => c.items.length)).toEqual([11, 5, 4, 5, 5, 7]));
 
-  it("has unique ids", () => expect(new Set(Object.keys(ITEMS)).size).toBe(35));
+  it("has unique ids", () => expect(new Set(Object.keys(ITEMS)).size).toBe(37));
 
   it("pins terry sizes and GSM", () =>
     expect(TERRY_SIZES.map((s) => [s.code, s.gsm])).toEqual([
@@ -40,7 +40,7 @@ describe("catalogue data", () => {
 
   it("ships a dye map, one L per towel and two real colours for every dyeable item", () => {
     const dyeable = Object.values(ITEMS).filter((i) => i.shades);
-    expect(dyeable).toHaveLength(22);
+    expect(dyeable).toHaveLength(25);
     for (const it of dyeable) {
       expect(existsSync(`public${mapSrc(it.map!)}`), it.map).toBe(true);
       expect(it.L!.length, it.id).toBe(it.kind === "terry" || it.kind === "napkins" ? 2 : 1);
@@ -58,7 +58,7 @@ describe("catalogue data", () => {
   it("finds a shade by name, any case", () => {
     expect(shadeByName(ITEMS.peacock, "crimson")).toEqual(["Crimson", "#DD2D4B"]);
     expect(shadeByName(ITEMS.mat, "MAROON")?.[0]).toBe("Maroon");
-    expect(shadeByName(ITEMS.robe, "crimson")).toBeUndefined();
+    expect(shadeByName(ITEMS.cone, "crimson")).toBeUndefined();
     expect(shadeByName(ITEMS.peacock, null)).toBeUndefined();
   });
 

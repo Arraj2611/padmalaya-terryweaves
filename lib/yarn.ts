@@ -2,7 +2,8 @@
 // satin floats, embroidery stitches, cords, the patta rib, tassels. Every thread takes its colour from the product
 // picture at the spot where it stands, so the cloth keeps its true colours and stays sharp at any magnification.
 //
-// The yarn map (one small PNG per picture): R = yarn that takes dye, G = how white the thread is, B = fabric * 16 + towel * 8.
+// The yarn map (one small PNG per picture): R = yarn that takes dye, G = how white the thread is (on waffle: the lie of the cloth,
+// -30 to 30 degrees, so cells follow each sleeve and lapel), B = fabric * 16 + towel * 8.
 
 /** Re-dyes a colour: keeps its light and shade, swaps the yarn's hue, leaves white and contrast threads alone. */
 export const DYE_GLSL = `
@@ -22,6 +23,7 @@ export const YARN_FRAG = `precision highp float;
 #define G_WEAVE 1.36
 #define G_TWILL 1.26
 #define G_FLOAT 1.19
+#define G_WAFFLE 1.17
 #define G_RIB 1.36
 #define G_CORD 1.28
 #define G_FRINGE 1.18
@@ -46,7 +48,7 @@ vec3 hue(vec2 q,float soft){
   vec4 c=texture2D(uImg,u)*2.+texture2D(uImg,u+vec2(s.x,0.))+texture2D(uImg,u-vec2(s.x,0.))+texture2D(uImg,u+vec2(0.,s.y))+texture2D(uImg,u-vec2(0.,s.y));
   vec3 k=c.rgb/max(c.a,.01);
   if(uDye.a>.5)return k;
-  vec4 m=yarnMap(q);
+  vec4 m=yarnMap(q);if(floor(m.b*255./16.+.01)==11.)m.g=0.;
   return dyed(k,uDye.rgb,m.rg,mod(floor(m.b*255./8.+.01),2.)>.5?uL.y:uL.x);
 }
 // light on the thread: deepens in colour rather than going grey, and lifts towards a clean tint
@@ -110,8 +112,10 @@ vec3 velour(vec2 q){
   vec2 t=g*5.2+w2*3.,tb=floor(t);float m=9.,mr=0.;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=tb+vec2(float(x),float(y)),r=c+h2(c+31.)-t;float d=dot(r,r);if(d<m){m=d;mr=h1(c+3.);}}
   float ends=(1.-smoothstep(.02,.60,m))*(.55+.45*mr),light=dot(o,normalize(vec2(-.5,-.87)));
-  float s=.64+.28*dome+.20*light+.32*(ends-.34)+.10*fr+.07*(w-.5);
-  return lit(hue(q,.7),s*G_VELOUR,.09*ends*dome*mr);
+  // on pale cloth the gaps between bundles glow with bounced light, so the cut ends show and the gaps soften
+  vec3 c=hue(q,.7);float pale=smoothstep(.45,.95,min(c.r,min(c.g,c.b)));
+  float s=.64+.28*mix(dome,.62+.22*dome,pale)+.20*light*(1.-.6*pale)+(.32+.26*pale)*(ends-.34)+.10*fr+.07*(w-.5);
+  return lit(c,s*G_VELOUR*(1.-.06*pale),.09*ends*dome*mr);
 }
 vec3 weave(vec2 q,float th,float gloss){
   vec2 r=q/th+(vec2(ns(q*1.3),ns(q*1.3+9.))-.5)*.3,b=floor(r),f=(r-b)*2.-1.;bool over=mod(b.x+b.y,2.)<.5;
@@ -130,6 +134,24 @@ vec3 rib(vec2 q){
   float tw=sin(r.x*9.5+f.y*2.2+h1(vec2(j,2.))*6.),fib=ns(r*vec2(5.,15.));
   float s=.30+.72*rd*pow(bd,1.5)-.16*f.y-.07*f.x+.11*tw*rd+.15*(fib-.5);
   return lit(hue(vec2(q.x,(j+.5)*.46),.2),s*G_RIB*(.95+.1*h1(vec2(i,j))),.07*pow(rd*bd,5.));
+}
+vec3 waffle(vec2 q){
+  // honeycomb: long floats stand up as ridges round every cell, and the middle sinks to a small plain weave
+  float g=(yarnMap(q).g-.5)*1.0472,sa=sin(g),ca=cos(g),th=.34;
+  vec2 r=vec2(ca*q.x-sa*q.y,sa*q.x+ca*q.y);
+  r+=(vec2(ns(q*.55),ns(q*.55+31.))-.5)*.55+(vec2(ns(q*2.1+7.),ns(q*2.1+50.))-.5)*.16; // hand of the cloth: no two cells alike
+  vec2 t=r/th,ti=floor(t),cm=fract((ti+.5)*th/3.4)*2.-1.,f=fract(r/3.4)*2.-1.,a=abs(f),b=abs(cm);
+  // threads, not a ruler, decide where a wall turns the corner; the pit is plain weave
+  float e=pow(pow(a.x,3.5)+pow(a.y,3.5),1./3.5);
+  bool pit=max(b.x,b.y)<.46,h=pit?mod(ti.x+ti.y,2.)<.5:b.y+.10*(mod(ti.x+ti.y,2.)-.5)>b.x;
+  float ac=h?t.y:t.x,al=h?t.x:t.y,n=floor(ac),d=(ac-n)*2.-1.,id=h1(vec2(n,h?3.:7.)),rd=sqrt(max(0.,1.-d*d));
+  float p=sin(al*3.4+d*1.5+id*6.),fib=ns(vec2(al*3.,d*4.+id*30.));
+  float up=smoothstep(.50,1.,e),far=dot(normalize(f+.001),vec2(.62,.78)),wall=smoothstep(.40,.72,e)*(1.-smoothstep(.84,1.06,e));
+  float s=(.80+.22*up)*(.62+.44*rd)+.23*wall*far-.10*d+.085*p*rd+.16*(fib-.5);
+  vec2 k=(h?vec2(al,n+.5):vec2(n+.5,al))*th;
+  vec3 c=hue(q,.5);float pale=smoothstep(.45,.95,min(c.r,min(c.g,c.b)));
+  s*=G_WAFFLE;s=1.+(s-1.)*(1.+.45*pale)-.09*pale;
+  return lit(c,s,.07*up*pow(rd,4.)*(1.-.6*pale));
 }
 vec3 cord(vec2 q,bool up,float th){
   // a raised two-ply cord, the chain that runs along ladders, pinstripes and beads
@@ -171,6 +193,7 @@ void main(){
   else if(f==8.)c=cord(q,true,.80);
   else if(f==9.)c=cord(q,false,.80);
   else if(f==10.)c=fringe(q);
+  else if(f==11.)c=waffle(q);
   else if(f==13.)c=rib(q);
   else if(f==14.)c=flatYarn(q,1.5708,.44,3.,.333,.06,1.,.55);
   else{c=src.rgb/max(src.a,.01);vec4 m=texture2D(uMap,uv);if(uDye.a<.5)c=dyed(c,uDye.rgb,m.rg,mod(floor(m.b*255./8.+.01),2.)>.5?uL.y:uL.x);}
