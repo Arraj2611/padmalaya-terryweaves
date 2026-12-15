@@ -2,10 +2,10 @@ import type { Item } from "@/lib/catalogue";
 import Pic from "./Pic";
 
 /** A design, style or format. Tapping it opens the design sheet (handled by CatalogueProvider). */
-export default function ItemCard({ it, sizes }: { it: Item; sizes: string }) {
+export default function ItemCard({ it, sizes, shade }: { it: Item; sizes: string; shade?: string }) {
   const dots = it.real && it.kind !== "bath";
   return (
-    <button className="cat-card" type="button" data-open={it.id}>
+    <button className="cat-card" type="button" data-open={it.id} data-shade={shade}>
       <span className="cat-plate">
         <Pic base={it.img} w={it.w} h={it.h} alt={it.alt} sizes={sizes} />
       </span>

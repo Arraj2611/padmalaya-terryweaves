@@ -1,6 +1,6 @@
 "use client";
 // Holds the open design sheet and the sample slip for the whole page. Server-rendered buttons ask for them with
-// data-open="<id>" and data-open-slip; the URL carries the open design (?d=&s=) so it can be shared and Back closes it.
+// data-open="<id>" (with data-shade="<name>" to open it in that shade) and data-open-slip; the URL carries the open design (?d=&s=) so it can be shared and Back closes it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { chapterIn, shadeByName, type Chapter, type Item } from "@/lib/catalogue";
 import { itemsOf } from "@/lib/catalogue-overrides";
@@ -11,7 +11,7 @@ import Sheet from "./Sheet";
 import { useSlip } from "./useSlip";
 
 export type CatalogueApi = {
-  openItem(id: string, from?: HTMLElement | null): void;
+  openItem(id: string, from?: HTMLElement | null, shade?: string | null): void;
   openSlip(): void;
   slip: SlipLine[];
   addLine(l: SlipLine): void;
@@ -95,7 +95,7 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
     hist(() => history.replaceState(history.state, "", here(deepLinkSearch(next.id, shade))));
   }, [ITEMS, data]);
 
-  const openItem = useCallback((id: string, from?: HTMLElement | null) => show(id, from ?? null, null, true), [show]);
+  const openItem = useCallback((id: string, from?: HTMLElement | null, shade?: string | null) => show(id, from ?? null, shade ?? null, true), [show]);
   const openSlip = useCallback(() => setSlipOpen(true), []);
 
   // buttons rendered on the server
@@ -106,7 +106,7 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
       if (o && !o.closest("#cat-sheet")) {
         e.preventDefault();
         const copy = o.closest(".cat-copy");
-        openItem(o.dataset.open!, copy ? copy.parentElement?.querySelector<HTMLElement>(".cat-stage") : o);
+        openItem(o.dataset.open!, copy ? copy.parentElement?.querySelector<HTMLElement>(".cat-stage") : o, o.dataset.shade);
         return;
       }
       if (t?.closest("[data-open-slip]")) {

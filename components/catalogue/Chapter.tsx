@@ -9,6 +9,7 @@ import Bloom from "./unveil/Bloom";
 import Fan from "./unveil/Fan";
 import Loom from "./unveil/Loom";
 import Rail from "./unveil/Rail";
+import Robes from "./unveil/Robes";
 import Stack from "./unveil/Stack";
 import Steam from "./unveil/Steam";
 import Stripes from "./unveil/Stripes";
@@ -67,18 +68,27 @@ function Bouquets({ items }: { items: readonly Item[] }) {
   );
 }
 
+// the robes drawn for the hook scene; one with a new photo from the admin (no yarn map) is shown as an ordinary card
+const isStaged = (it: Item) => it.id.startsWith("robe") && it.img === it.id && !!it.map;
+
 function Bath({ items }: { items: readonly Item[] }) {
+  const robes = items.filter(isStaged), rest = items.filter((it) => !isStaged(it));
   return (
-    <div className="cat-split">
-      <Steam />
-      <div className="cat-copy">
-        <h3 className="cat-sub cat-sub-top">The hotel room, in terry</h3>
-        <p>Robes three ways: looped terry, waffle weave, or sheared terry, each in white or cream with a shawl collar and belt. Mats with a Greek-key border in six shades: open the mat to try them.</p>
-        <div className="cat-cards cat-cards-3 cat-bath-cards" id="cat-cards-bath">
-          {items.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
+    <>
+      {robes.length > 0 && <Robes items={robes} sizes={CARD} />}
+      {rest.length > 0 && (
+        <div className={`cat-split${robes.length ? " cat-bath-rest" : ""}`}>
+          <Steam />
+          <div className="cat-copy">
+            <h3 className="cat-sub cat-sub-top">The hotel room, in terry</h3>
+            <p>Mats with a Greek-key border in six shades: open the mat to try them. Or order robe, mat and towels together as one set.</p>
+            <div className="cat-cards cat-cards-3 cat-bath-cards" id="cat-cards-bath">
+              {rest.map((it) => <ItemCard key={it.id} it={it} sizes={CARD} />)}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
