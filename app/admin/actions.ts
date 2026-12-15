@@ -1,7 +1,7 @@
 "use server";
 // Every action re-checks the session first: a server action is a public endpoint like any other.
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { endSession, requireAdmin, startSession } from "@/lib/admin/auth";
 import { attachSlipTo, confirmSlipLead, createLead, deleteActivity, deleteLead, importLeads, logActivity, logManyLeads, saveLead, slipNeverCameLead, undoManyLeads } from "@/lib/admin/leads";
@@ -15,6 +15,9 @@ const s = (fd: FormData, k: string) => {
   const v = fd.get(k);
   return typeof v === "string" ? v : "";
 };
+
+// Saving on a page replaces it in the history, so the phone's Back goes to the list and not to the page before the save.
+const stay = (url: string): never => redirect(url, RedirectType.replace);
 
 /* ---------- signing in ---------- */
 
@@ -68,9 +71,9 @@ const leadInput = (fd: FormData): LeadInput => {
 export async function addLeadAction(fd: FormData) {
   const me = await requireAdmin();
   const input = leadInput(fd);
-  if (!input.company?.trim() && !input.contact?.trim()) redirect("/admin/leads/new?error=name");
+  if (!input.company?.trim() && !input.contact?.trim()) stay("/admin/leads/new?error=name");
   const l = await createLead(input, me.email);
-  redirect(`/admin/leads/${l.id}?saved=1`);
+  stay(`/admin/leads/${l.id}?saved=1`);
 }
 
 export async function saveLeadAction(fd: FormData) {
@@ -78,7 +81,7 @@ export async function saveLeadAction(fd: FormData) {
   const id = s(fd, "id");
   const l = await saveLead(id, leadInput(fd), me.email);
   if (!l) redirect("/admin/leads?gone=1");
-  redirect(`/admin/leads/${id}?saved=1`);
+  stay(`/admin/leads/${id}?saved=1`);
 }
 
 export async function logActivityAction(fd: FormData) {
@@ -86,7 +89,7 @@ export async function logActivityAction(fd: FormData) {
   const id = s(fd, "id");
   const next = fd.has("next") ? s(fd, "next") : undefined;
   await logActivity(id, { channel: s(fd, "channel") || "Note", text: s(fd, "text"), next, stage: s(fd, "stage") || undefined }, me.email);
-  redirect(`/admin/leads/${id}?logged=1#activity`);
+  stay(`/admin/leads/${id}?logged=1#activity`);
 }
 
 export type ManyState = { done?: ManyResult & { batch: string; channel: string }; undone?: number; error?: string };
@@ -121,10 +124,10 @@ export async function slipAction(fd: FormData) {
   const id = s(fd, "id");
   if (s(fd, "answer") === "no") {
     await slipNeverCameLead(id, me.email);
-    redirect("/admin/leads?flag=1&saved=1");
+    stay("/admin/leads?flag=1&saved=1");
   }
   const to = await confirmSlipLead(id, { name: s(fd, "name").slice(0, 100), phone: s(fd, "phone").slice(0, 40) }, me.email);
-  redirect(to ? `/admin/leads/${to}?saved=1` : "/admin/leads?gone=1");
+  stay(to ? `/admin/leads/${to}?saved=1` : "/admin/leads?gone=1");
 }
 
 /** On any lead: attach the WhatsApp slip with this number. */
@@ -133,21 +136,21 @@ export async function attachSlipAction(fd: FormData) {
   const id = s(fd, "id");
   const r = await attachSlipTo(id, s(fd, "code").slice(0, 12000), me.email);
   if (!r) redirect("/admin/leads?gone=1");
-  redirect(`/admin/leads/${id}?slip=${r.result}${r.other ? `&other=${encodeURIComponent(r.other)}` : ""}`);
+  stay(`/admin/leads/${id}?slip=${r.result}${r.other ? `&other=${encodeURIComponent(r.other)}` : ""}`);
 }
 
 export async function deleteActivityAction(fd: FormData) {
   await requireAdmin();
   const id = s(fd, "id");
   await deleteActivity(id, s(fd, "activity"));
-  redirect(`/admin/leads/${id}#activity`);
+  stay(`/admin/leads/${id}#activity`);
 }
 
 export async function deleteLeadAction(fd: FormData) {
   await requireAdmin();
-  if (s(fd, "confirm") !== "delete") redirect(`/admin/leads/${s(fd, "id")}?confirm=1`);
+  if (s(fd, "confirm") !== "delete") stay(`/admin/leads/${s(fd, "id")}?confirm=1`);
   await deleteLead(s(fd, "id"));
-  redirect("/admin/leads?deleted=1");
+  stay("/admin/leads?deleted=1");
 }
 
 export type ImportState = { done?: { added: number; updated: number; skipped: number }; unknown?: string[]; error?: string };
@@ -186,7 +189,7 @@ export async function saveProductAction(fd: FormData) {
   const ok = await saveItem(id, productForm(fd));
   if (!ok) redirect("/admin/products?gone=1");
   refreshCatalogue();
-  redirect(`/admin/products/${id}?saved=1`);
+  stay(`/admin/products/${id}?saved=1`);
 }
 
 export async function addProductAction(fd: FormData) {
@@ -203,12 +206,12 @@ export async function resetProductAction(fd: FormData) {
   const id = s(fd, "id");
   await resetItem(id);
   refreshCatalogue();
-  redirect(`/admin/products/${id}?reset=1`);
+  stay(`/admin/products/${id}?reset=1`);
 }
 
 export async function deleteProductAction(fd: FormData) {
   await requireAdmin();
-  if (s(fd, "confirm") !== "delete") redirect(`/admin/products/${s(fd, "id")}?confirm=1`);
+  if (s(fd, "confirm") !== "delete") stay(`/admin/products/${s(fd, "id")}?confirm=1`);
   await deleteAddedItem(s(fd, "id"));
   refreshCatalogue();
   redirect("/admin/products?deleted=1");
@@ -218,5 +221,5 @@ export async function saveChapterAction(fd: FormData) {
   await requireAdmin();
   await saveChapterLead(s(fd, "kind"), s(fd, "lead"));
   refreshCatalogue();
-  redirect(`/admin/products?saved=1#${s(fd, "kind")}`);
+  stay(`/admin/products?saved=1#${s(fd, "kind")}`);
 }

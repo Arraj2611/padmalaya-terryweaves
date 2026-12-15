@@ -16,8 +16,10 @@ export default function LeadRow({ l, due, href }: { l: Lead; due: Due; href?: st
           <b>{name}</b>
           <small>{[l.company ? l.contact : "", l.city].filter(Boolean).join(" · ") || l.segment}</small>
         </span>
-        <HotBadge l={l} />
-        <DueBadge due={due} date={l.nextFollowUp} />
+        <span className="lrow-tags">
+          <HotBadge l={l} />
+          <DueBadge due={due} date={l.nextFollowUp} />
+        </span>
         <LinkBusy />
         <IChevron className="lrow-go" size={18} />
       </Link>

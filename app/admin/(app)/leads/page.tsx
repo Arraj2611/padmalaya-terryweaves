@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listLeads } from "@/lib/admin/leads";
 import { GRADES, SEGMENTS, STAGES, dueState, todayIST, waTo } from "@/lib/admin/leads-model";
 import { filterFrom, filterLeads, filterQuery } from "@/lib/admin/lead-filter";
+import { ListPlace } from "@/components/admin/Trail";
 import LinkBusy from "@/components/admin/LinkBusy";
 import Avatar from "@/components/admin/Avatar";
 import { IDownload, IFilter, INote, IPhone, IPlus, ISearch, IUpload, IWhatsApp } from "@/components/admin/icons";
@@ -39,8 +40,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
 
   return (
     <>
+      <ListPlace />
       <PageHead title="Leads" sub={`${leads.length} of ${all.length}${filtered ? " shown" : ""}`}>
-        <Link className="btn" href="/admin/leads/new"><IPlus size={18} /> Add</Link>
+        <Link className="btn hide-m" href="/admin/leads/new"><IPlus size={18} /> Add</Link>
         <Link className="btn quiet" href="/admin/leads/import"><IUpload size={18} /> Import</Link>
         {leads.length > 0 && <Link className="btn quiet" href={`/admin/leads/log${qs ? `?${qs}` : ""}`} title="Log one message on all the leads shown"><INote size={18} /> Log for many</Link>}
         <a className="btn quiet" href={`/api/admin/leads/export?format=xlsx${qs ? `&${qs}` : ""}`} title={filtered ? "Download these leads as Excel" : "Download all leads as Excel"}>
@@ -52,7 +54,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<SP
 
       <form className="search" method="get" role="search">
         <ISearch size={18} />
-        <input name="q" defaultValue={sp.q} placeholder="Search company, person, city, phone" aria-label="Search leads" />
+        <input name="q" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" defaultValue={sp.q} placeholder="Search company, person, city, phone" aria-label="Search leads" />
         {Object.entries(sp).map(([k, v]) => (k !== "q" && v && ["stage", "segment", "grade", "due", "flag", "hot"].includes(k) ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       </form>
 

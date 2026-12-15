@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { enquiryProduct, slipText, waSlipLink } from "@/lib/slip";
 import { useCatalogue, useCatalogueData } from "./CatalogueProvider";
-import { shadeByName } from "@/lib/catalogue";
+import { quoteColours } from "@/lib/catalogue";
 import Pic from "./Pic";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -138,9 +138,8 @@ export default function SampleSlip({ open, onClose }: { open: boolean; onClose()
           {slip.length ? (
             slip.map((l, i) => {
               const it = ITEMS[l.id];
-              const detail = [l.shade, l.sizes.join(", ")].filter(Boolean).join(" · ") || chapterOf(it).title;
-              const picked = shadeByName(it, l.shade || null);
-              const hexes = picked ? [picked[1]] : it.shades && it.real ? (it.realName ? [it.real[0]] : it.real) : (it.yarns ?? []).map(([, h]) => h);
+              const detail = [l.shade || quoteColours(it, null)[0]?.[0], l.sizes.join(", ")].filter(Boolean).join(" · ") || chapterOf(it).title;
+              const colours = quoteColours(it, l.shade || null), hexes = colours.map(([, h]) => h);
               return (
                 <li className="cat-line" key={`${l.id}-${i}`}>
                   {l.thumb ? (

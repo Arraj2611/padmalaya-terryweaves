@@ -1,11 +1,12 @@
 import SlipCard from "@/components/admin/SlipCard";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLead } from "@/lib/admin/leads";
 import { slipItems } from "@/lib/admin/catalogue-admin";
 import { CHANNELS, STAGES, dueState, isUnconfirmed, todayIST, waTo } from "@/lib/admin/leads-model";
 import LeadForm from "@/components/admin/LeadForm";
 import { DueBadge, HotBadge, Notice, StageBadge, fmt, fmtTime } from "@/components/admin/ui";
+import AskTwice from "@/components/admin/AskTwice";
+import { BackToLeads } from "@/components/admin/Trail";
 import SubmitButton from "@/components/admin/SubmitButton";
 import Avatar from "@/components/admin/Avatar";
 import { CHANNEL_ICON, IAlert, IBack, IMail, INote, IPhone, IWhatsApp } from "@/components/admin/icons";
@@ -45,7 +46,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const name = l.company || l.contact || "(no name)";
   return (
     <>
-      <Link href="/admin/leads" className="backlink"><IBack size={18} /> Leads</Link>
+      <BackToLeads><IBack size={18} /> Leads</BackToLeads>
       <section className="lhero">
         <Avatar name={name} size={60} />
         <div className="lhero-txt">
@@ -143,7 +144,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                         <form action={deleteActivityAction}>
                           <input type="hidden" name="id" value={l.id} />
                           <input type="hidden" name="activity" value={a.id} />
-                          <SubmitButton className="adm-link-btn" busy="Removing…">Remove</SubmitButton>
+                          <AskTwice className="adm-link-btn" ask="Remove it?" busy="Removing…">Remove</AskTwice>
                         </form>
                       </span>
                     </li>

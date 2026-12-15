@@ -1,6 +1,6 @@
 // Email templates for the enquiry form: one for the team inbox, one acknowledgement for the sender.
 // Table-based HTML with inline styles so it renders in Gmail, Outlook and phones.
-import { ITEMS, fullName, imgSrc, shadeByName, type Item, type Shade } from "./catalogue";
+import { ITEMS, fullName, imgSrc, quoteColours, shadeByName, type Item, type Shade } from "./catalogue";
 import { sharePath, thumbPath } from "./deeplink";
 import type { SlipLine } from "./slip";
 import { PRODUCTS, TOPICS } from "./site";
@@ -54,17 +54,16 @@ const SITE_URL = "https://www.padmalayaterryweaves.com";
 const PHONE = "+91 91850 45653";
 const C = { indigo: "#26357A", deep: "#182253", gold: "#B8862B", zari: "#DDB866", cotton: "#F4F5F9", ink: "#1D2654", muted: "#5D648C", line: "#DCDFEA" };
 
-/** A sample slip as a list of pictures: each design in the shade chosen, its colours with their hexes, size and quantity. */
+/** A sample slip as a list of pictures: each design in the shade chosen, its colour with the hex, size and quantity. */
 export function slipHtml(lines: readonly SlipLine[], items: Readonly<Record<string, Item>> = ITEMS): string {
   const chip = ([name, hex]: Shade) => `<span style="white-space:nowrap"><span style="display:inline-block;width:13px;height:13px;border:1px solid #C9CDDE;background:${esc(hex)};vertical-align:-2px;margin-right:5px">&nbsp;</span>${esc(name)} <span style="color:${C.muted}">${esc(hex)}</span></span>`;
   const rows = lines.map((l, i) => {
     const it = items[l.id];
     if (!it) return "";
     const picked = shadeByName(it, l.shade || null);
-    const colour = picked ? chip(picked) : it.shades && it.real ? (it.realName ? chip([it.realName, it.real[0]]) : `As shown: ${chip(["", it.real[0]])} and ${chip(["", it.real[1]])}`) : "";
+    const [a, b] = quoteColours(it, l.shade || null), colour = b ? `As shown: ${chip(a)} and ${chip(b)}` : a ? chip(a) : "";
     const facts = ([
       ["Colour", colour],
-      [it.shades ? "Stripes" : "Yarns", it.yarns?.length ? it.yarns.map(chip).join(", ") : ""],
       ["Size", esc(l.sizes.join(", "))],
       ["Quantity", esc(l.qty)],
     ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => `<div style="padding-top:3px"><span style="color:${C.muted}">${k}:</span> ${v}</div>`).join("");

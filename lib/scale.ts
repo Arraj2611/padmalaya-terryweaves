@@ -15,16 +15,17 @@ const PERSON_H = 170, PERSON_W = 46, LEFT = 12, LEAD = 44, SUB_PX = 12, EM = 0.5
 export function layoutScale(kind: ScaleKind, hostWidth: number): ScaleLayout {
   const rows = ROWS[kind], wide = kind === "patta";
   const height = wide ? 300 : 280, base = height - 54, top = 18;
+  let lead0 = LEAD;
   const fontSize = wide ? 14 : 15, gapCm = wide ? 48 : 14;
   const labels = rows.map((r) => (kind === "napkins" ? r.inch : r.code));
-  const subs = rows.map((r) => (kind === "terry" ? r.inch : r.cm.replace(" cm", "")));
+  let subs = rows.map((r) => (kind === "terry" ? r.inch : r.cm.replace(" cm", "")));
   const kMax = (base - top) / Math.max(PERSON_H, ...rows.map((r) => r.h));
   const room = (i: number) =>
     Math.max((EM * fontSize * (labels[i - 1].length + labels[i].length)) / 2, (EM * SUB_PX * (subs[i - 1].length + subs[i].length)) / 2) + 6;
 
   // x of every piece for a given scale k (px per cm)
   const place = (k: number) => {
-    const lead = Math.max(LEAD, 61 - (PERSON_W * k) / 2 - (rows[0].w * k) / 2);
+    const lead = Math.max(lead0, (lead0 === LEAD ? 61 : 40) - (PERSON_W * k) / 2 - (rows[0].w * k) / 2);
     const xs = [LEFT + PERSON_W * k + lead];
     for (let i = 1; i < rows.length; i++) {
       const a = rows[i - 1].w * k, b = rows[i].w * k;
@@ -35,9 +36,15 @@ export function layoutScale(kind: ScaleKind, hostWidth: number): ScaleLayout {
     return { xs, right };
   };
 
-  let k = kMax, width: number;
-  if (wide) {
-    width = Math.max(hostWidth, 560);
+  let k = kMax, width = wide ? Math.max(hostWidth, 560) : Math.ceil(place(kMax).right);
+  const tight = !wide && hostWidth > 0 && width > hostWidth;
+  if (tight) {
+    // a phone: the whole row on one screen, with the inches left to the table underneath
+    width = Math.max(hostWidth, 280);
+    subs = rows.map(() => "");
+    lead0 = 16;
+  }
+  if (wide || tight) {
     if (place(kMax).right > width) {
       let lo = 0.01, hi = kMax;
       for (let n = 0; n < 40; n++) {
@@ -47,7 +54,7 @@ export function layoutScale(kind: ScaleKind, hostWidth: number): ScaleLayout {
       }
       k = lo;
     }
-  } else width = Math.ceil(place(kMax).right);
+  }
 
   const { xs } = place(k);
   const ph = PERSON_H * k;

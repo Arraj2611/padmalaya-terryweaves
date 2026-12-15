@@ -31,8 +31,17 @@ describe("sizes to scale", () => {
     expect(l.pieces[5].x + l.pieces[5].w).toBeLessThanOrEqual(1096);
   });
 
-  it("sizes terry and napkins by height, not by the host", () => {
-    for (const kind of ["terry", "napkins"] as const) expect(layoutScale(kind, 400).width).toBe(layoutScale(kind, 1400).width);
+  it("sizes terry and napkins by height, and fits the row to a phone", () => {
+    for (const kind of ["terry", "napkins"] as const) {
+      expect(layoutScale(kind, 900).width).toBe(layoutScale(kind, 1400).width);
+      for (const host of [300, 343, 375]) {
+        const l = layoutScale(kind, host), c = centres(l), last = l.pieces[l.pieces.length - 1];
+        expect(last.x + last.w, `${kind} ${host}`).toBeLessThanOrEqual(l.width);
+        expect(l.width, `${kind} ${host}`).toBeLessThanOrEqual(host);
+        for (let i = 1; i < c.length; i++) expect(c[i] - c[i - 1]).toBeGreaterThanOrEqual((0.56 * l.fontSize * (l.pieces[i - 1].label.length + l.pieces[i].label.length)) / 2);
+        expect(l.person.h, `${kind} ${host}`).toBeGreaterThan(100);
+      }
+    }
   });
 
   it("leaves room for every label", () => {

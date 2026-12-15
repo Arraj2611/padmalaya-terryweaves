@@ -23,7 +23,6 @@ export default function SlipCard({ text, items }: { text: string; items: Readonl
               <span className="slip-facts">
                 {r.href ? <a className="slip-name" href={r.href} target="_blank" rel="noopener noreferrer">{name}</a> : <span className="slip-name">{name}</span>}
                 {r.colour.length > 0 && <span className="slip-fact"><em>{r.colourLabel}</em><span><Chips list={r.colour} /></span></span>}
-                {r.yarns.length > 0 && <span className="slip-fact"><em>{r.yarnLabel}</em><span><Chips list={r.yarns} /></span></span>}
                 {r.sizes && <span className="slip-fact"><em>Size</em><span>{r.sizes}</span></span>}
                 {r.qty && <span className="slip-fact"><em>Quantity</em><b>{r.qty}</b></span>}
               </span>

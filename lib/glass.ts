@@ -68,6 +68,11 @@ export class YarnGlass {
     });
   }
 
+  /** The part of the picture's width a lens this wide shows. */
+  span(size: number) {
+    return this.cloth ? size / THREAD / this.cloth.grid : 0;
+  }
+
   get ready() {
     return !!this.cloth;
   }

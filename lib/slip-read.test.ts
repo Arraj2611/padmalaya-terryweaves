@@ -14,10 +14,9 @@ describe("a written slip read back", () => {
         expect([it.id, r.before, r.after, row.name, row.sizes, row.qty]).toEqual([it.id, "WhatsApp slip PT-7K3QX:", "", fullName(it), "30 × 60 in, S", "500"]);
         expect(row.href.split("/")[2]).toBe(it.id);
         if (shade) expect(row.colour).toEqual([[shade, hex.toUpperCase()]]);
-        expect(row.yarns).toEqual((it.yarns ?? []).map(([n, h]) => [n, h.toUpperCase()]));
       }
       const asShown = readSlip(`1. ${describeLine(line(it.id, { qty: "5" }))}`)!.rows[0];
-      expect(asShown.colour.length).toBe(it.shades && it.real ? (it.realName ? 1 : 2) : 0);
+      expect(asShown.colour.length).toBe(it.shades && it.real ? (it.realName ? 1 : 2) : it.yarns ? 1 : 0);
     }
   });
   it("reads the message of an emailed slip, words around it kept", () => {
@@ -25,6 +24,10 @@ describe("a written slip read back", () => {
     expect(r.rows.length).toBe(12);
     expect(r.before).toContain("Order enquiry: Hello");
     expect(r.after).toBe("Thank you.");
+  });
+  it("shows only the main colour of slips saved when every stripe was listed", () => {
+    const r = readSlip("WhatsApp slip PT-WQXM5:\n1. Patta Chaddar (Border Band), shade Maroon #7F1831 with Mustard #D4981F, Navy #1B2F6B, size 36″ × 72″, quantity 200\n2. Patta Chaddar (Navy Stripe), colours Navy #1B2F6B, Maroon #7F1831, Mustard #D4981F, quantity 5")!;
+    expect(r.rows.map((x) => [x.colour, x.sizes, x.qty])).toEqual([[[["Maroon", "#7F1831"]], "36″ × 72″", "200"], [[["Navy", "#1B2F6B"]], "", "5"]]);
   });
   it("leaves ordinary notes alone, and shows a design it doesn't know without a picture", () => {
     for (const t of ["Sent catalogue", "1. call back\n2. send samples", "1. Peacock, size S\nand then\n2. Lotus, size S"]) expect(readSlip(t)).toBeNull();

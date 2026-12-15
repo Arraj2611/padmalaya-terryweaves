@@ -1,5 +1,5 @@
 // The sample slip: a buyer's shortlist, kept in the browser and sent as one WhatsApp message or email.
-import { ITEMS, fullName, shadeByName, type Item, type Product, type Shade } from "./catalogue";
+import { ITEMS, fullName, quoteColours, shadeByName, type Item, type Product, type Shade } from "./catalogue";
 import { sharePath } from "./deeplink";
 import { SITE, waLink } from "./site";
 
@@ -16,13 +16,9 @@ const named = ([name, hex]: Shade) => `${name} ${hex}`;
 export function colourText(l: Pick<SlipLine, "id" | "shade" | "hex">, items: Items = ITEMS): string {
   const it = items[l.id];
   if (!it) return l.shade && l.hex ? `shade ${l.shade} ${l.hex}` : "";
-  const picked = shadeByName(it, l.shade || null);
-  const out: string[] = [];
-  if (picked) out.push(`shade ${named(picked)}`);
-  else if (l.hex) out.push(`shade ${l.shade} ${l.hex}`);
-  else if (it.shades && it.real) out.push(it.realName ? `shade ${it.realName} ${it.real[0]}` : `colours as shown ${it.real[0]} and ${it.real[1]}`);
-  if (it.yarns?.length) out.push(`${out.length ? "with" : "colours"} ${it.yarns.map(named).join(", ")}`);
-  return out.join(" ");
+  const [a, b] = quoteColours(it, l.shade || null);
+  if (!shadeByName(it, l.shade || null) && l.hex) return `shade ${l.shade} ${l.hex}`;
+  return b ? `colours as shown ${a[1]} and ${b[1]}` : a ? `shade ${named(a)}` : "";
 }
 
 export function describeLine(l: SlipLine, items: Items = ITEMS): string {
@@ -46,9 +42,8 @@ const LINKS_MAX = 8; // a longer slip leaves the links out, so the message stays
 function waBlock(l: SlipLine, items: Items, n: number, link: boolean): string {
   const it = items[l.id], picked = it && shadeByName(it, l.shade || null);
   const out = [`${n ? `${n}. ` : ""}*${it ? fullName(it) : l.id}*`];
-  if (picked) out.push(`Colour: ${named(picked)}`);
-  else if (it?.shades && it.real) out.push(it.realName ? `Colour: ${it.realName} ${it.real[0]}` : `Colours: as shown, ${it.real[0]} and ${it.real[1]}`);
-  if (it?.yarns?.length) out.push(`${it.shades ? "Stripes" : "Yarns"}: ${it.yarns.map(named).join(", ")}`);
+  const [a, b] = it ? quoteColours(it, l.shade || null) : [];
+  if (a) out.push(b ? `Colours: as shown, ${a[1]} and ${b[1]}` : `Colour: ${named(a)}`);
   if (l.sizes.length) out.push(`Size: ${l.sizes.join(", ")}`);
   if (l.qty) out.push(`Quantity: ${l.qty}`);
   if (link && it) out.push(`${SITE.url}${sharePath(it.id, picked?.[0])}`);

@@ -1,5 +1,6 @@
 // The pick glass: a magnifier buyers use to count threads. Any woven canvas can register itself;
-// hovering (or tapping) it shows that spot of the weave enlarged in a gold-rimmed lens.
+// hovering shows that spot of the weave enlarged in a gold-rimmed lens. By touch there are two ways: hold a cloth and
+// the lens follows the finger, always clear of it; or, on the design sheet, a large lens docked above the picture.
 import { YarnGlass, type YarnCloth } from "./glass";
 import { type Cloth, dprCap, drawCells, setup } from "./weave";
 
@@ -12,11 +13,12 @@ const SIZE = 156;
 const yarnSize = () => (innerWidth < 760 ? 188 : 248);
 let yarnCanvas: HTMLCanvasElement | null = null;
 let yarn: YarnGlass | null | undefined;
-let last: [PointerEvent, HTMLElement, boolean] | null = null;
+type Point = { clientX: number; clientY: number };
+let last: (() => void) | null = null;
 let box: HTMLDivElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
 let dpr = 1;
-let hideTimer = 0;
+let docked = false;
 
 export const inspect = {
   set: (cv: HTMLElement, info: Info) => reg.set(cv, info),
@@ -27,18 +29,58 @@ export const inspect = {
 export function setYarn(cloth: YarnCloth | null) {
   if (cloth && yarn === undefined && yarnCanvas) yarn = YarnGlass.create(yarnCanvas);
   yarn?.set(cloth);
-  if (cloth && last && box?.classList.contains("on")) show(...last);
+  if (cloth && last && box?.classList.contains("on")) last();
 }
 
 /** Dyes the yarn under the glass to a shade, or back to the cloth as shown. */
 export function dyeYarn(hex: string | null) {
   yarn?.dye(hex);
-  if (last && box?.classList.contains("on")) show(...last);
+  if (last && box?.classList.contains("on")) last();
 }
 
 export function hideLoupe() {
   last = null;
+  if (docked && box && ctx) {
+    docked = false;
+    box.classList.remove("is-docked");
+    ctx = setup(box.querySelector<HTMLCanvasElement>("canvas:not(.yarn)")!, SIZE, SIZE, dpr);
+    box.style.removeProperty("--lens");
+  }
   box?.classList.remove("on");
+}
+
+/**
+ * The large lens for touch: fills `slot` with the cloth around (x, y), given as parts of the picture `cv` shows.
+ * Returns how much of the picture's width and height is in it.
+ */
+export function dockLoupe(cv: HTMLElement, slot: HTMLElement, x: number, y: number, onSpan: (w: number, h: number) => void) {
+  const draw = () => {
+    const st = reg.get(cv);
+    if (!box || !st || !("img" in st)) return;
+    const r = slot.getBoundingClientRect(), size = Math.floor(Math.min(r.width, r.height)) - 12, canvas = box.querySelector<HTMLCanvasElement>("canvas:not(.yarn)")!;
+    if (size < 40) return;
+    if (!docked || box.style.getPropertyValue("--lens") !== `${size}px`) {
+      docked = true;
+      box.style.setProperty("--lens", `${size}px`);
+      box.classList.add("is-docked");
+      ctx = setup(canvas, size, size, dpr);
+    }
+    const live = !!(st.yarn && yarn?.ready);
+    box.classList.toggle("is-yarn", live);
+    const w = live ? yarn!.span(size) : Math.min(0.5, size / ZOOM / st.w);
+    if (live) yarn!.draw(x, y, size, Math.min(devicePixelRatio || 1, 2));
+    else {
+      const iw = st.img instanceof HTMLImageElement ? st.img.naturalWidth : st.img.width, ih = st.img instanceof HTMLImageElement ? st.img.naturalHeight : st.img.height, sw = w * iw;
+      ctx!.fillStyle = "#F4F5F9";
+      ctx!.fillRect(0, 0, size, size);
+      if (iw) ctx!.drawImage(st.img, x * iw - sw / 2, y * ih - sw / 2, sw, sw, 0, 0, size, size);
+    }
+    box.style.transform = `translate3d(${r.left + (r.width - size - 12) / 2}px, ${r.top + (r.height - size - 12) / 2}px, 0)`;
+    box.classList.add("on");
+    onSpan(w, (w * st.w) / st.h);
+  };
+  last = draw;
+  draw();
 }
 
 export function mountLoupe(el: HTMLDivElement) {
@@ -47,9 +89,12 @@ export function mountLoupe(el: HTMLDivElement) {
   ctx = setup(el.querySelector<HTMLCanvasElement>("canvas:not(.yarn)")!, SIZE, SIZE, dpr);
   yarnCanvas = el.querySelector(".yarn");
   yarn = undefined;
-  addEventListener("scroll", hideLoupe, { passive: true });
+  const scrolled = () => {
+    if (!docked) hideLoupe();
+  };
+  addEventListener("scroll", scrolled, { passive: true });
   return () => {
-    removeEventListener("scroll", hideLoupe);
+    removeEventListener("scroll", scrolled);
     box = null;
     yarnCanvas = null;
     yarn = undefined;
@@ -57,13 +102,13 @@ export function mountLoupe(el: HTMLDivElement) {
   };
 }
 
-function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
+function show(e: Point, cv: HTMLElement, touch: boolean) {
   const st = reg.get(cv);
   if (!box || !ctx || !st) {
     hideLoupe();
     return;
   }
-  last = [e, cv, touch];
+  last = () => show(e, cv, touch);
   const r = cv.getBoundingClientRect();
   // the canvas may be swinging or tilted: map the pointer back into cloth coordinates
   const sx = cv.offsetWidth ? r.width / cv.offsetWidth : 1;
@@ -107,35 +152,87 @@ function show(e: PointerEvent, cv: HTMLElement, touch: boolean) {
   place(e, touch);
 }
 
-function place(e: PointerEvent, touch: boolean, size = SIZE) {
+function place(e: Point, touch: boolean, size = SIZE) {
   if (!box) return;
-  const lx = Math.min(innerWidth - size - 28, Math.max(8, e.clientX - size / 2 - 10));
-  const ly = Math.min(innerHeight - size - 28, Math.max(8, e.clientY - size / 2 - 10 - (touch ? size / 2 + 54 : 0)));
+  const full = size + 20, clampX = (x: number) => Math.min(innerWidth - full - 8, Math.max(8, x)), clampY = (y: number) => Math.min(innerHeight - full - 8, Math.max(8, y));
+  let lx = clampX(e.clientX - full / 2), ly = clampY(e.clientY - full / 2);
+  if (touch) {
+    // clear of the finger: above it, or beside it where there's no room above
+    ly = clampY(e.clientY - full - 44);
+    if (e.clientY - full - 44 < 8) lx = clampX(e.clientX > innerWidth / 2 ? e.clientX - full - 40 : e.clientX + 40);
+  }
   box.style.transform = `translate3d(${lx}px, ${ly}px, 0)`;
   box.classList.add("on");
 }
 
+const HOLD = 220; // ms a finger rests before the lens comes out; a quicker move is the page scrolling
+
 /** Wires a woven canvas (or a picture's box) to the pick glass. Returns a cleanup function. */
-export function attachLoupe(cv: HTMLElement) {
+export function attachLoupe(cv: HTMLElement, { touch = true } = {}) {
   const move = (e: PointerEvent) => {
     if (e.pointerType === "mouse") show(e, cv, false);
   };
   const leave = (e: PointerEvent) => {
     if (e.pointerType === "mouse") hideLoupe();
   };
-  const down = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") return;
-    show(e, cv, true);
-    clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(hideLoupe, 1800);
+  let from: Point | null = null, held = false, holdTimer = 0, hideTimer = 0;
+  const start = (e: TouchEvent) => {
+    clearTimeout(holdTimer);
+    if (e.touches.length > 1) return end();
+    const p = { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
+    from = p;
+    held = false;
+    holdTimer = window.setTimeout(() => {
+      held = true;
+      clearTimeout(hideTimer);
+      show(p, cv, true);
+    }, HOLD);
+  };
+  const drag = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (held) {
+      e.preventDefault(); // the finger is moving the lens, not the page
+      show({ clientX: t.clientX, clientY: t.clientY }, cv, true);
+    } else if (from && Math.hypot(t.clientX - from.clientX, t.clientY - from.clientY) > 10) {
+      from = null;
+      clearTimeout(holdTimer);
+    }
+  };
+  const end = () => {
+    clearTimeout(holdTimer);
+    if (from && !held) show(from, cv, true); // a tap: the lens stays a moment
+    if (from) hideTimer = window.setTimeout(hideLoupe, held ? 1200 : 2600);
+    from = null;
+    held = false;
+  };
+  const cancel = () => {
+    clearTimeout(holdTimer);
+    from = null;
+    held = false;
+  };
+  const menu = (e: Event) => {
+    if (held) e.preventDefault();
   };
   cv.addEventListener("pointermove", move);
   cv.addEventListener("pointerleave", leave);
-  cv.addEventListener("pointerdown", down);
+  if (touch) {
+    cv.classList.add("holdable");
+    cv.addEventListener("touchstart", start, { passive: true });
+    cv.addEventListener("touchmove", drag, { passive: false });
+    cv.addEventListener("touchend", end);
+    cv.addEventListener("touchcancel", cancel);
+    cv.addEventListener("contextmenu", menu);
+  }
   return () => {
+    clearTimeout(holdTimer);
+    clearTimeout(hideTimer);
     cv.removeEventListener("pointermove", move);
     cv.removeEventListener("pointerleave", leave);
-    cv.removeEventListener("pointerdown", down);
+    cv.removeEventListener("touchstart", start);
+    cv.removeEventListener("touchmove", drag);
+    cv.removeEventListener("touchend", end);
+    cv.removeEventListener("touchcancel", cancel);
+    cv.removeEventListener("contextmenu", menu);
     reg.delete(cv);
   };
 }

@@ -211,6 +211,18 @@ export const mapSrc = (map: string) => `/catalogue/maps/${map}.png`;
 export const shadeByName = (item: Item, name: string | null): Shade | undefined =>
   name ? item.shades?.find(([n]) => n.toLowerCase() === name.toLowerCase()) : undefined;
 
+/**
+ * The colour a quote names: the shade picked, or the cloth's own. Only the main colour: stripes and motifs come with the
+ * design, so they aren't listed. Two colours only where a design is shown as a pair of towels and no shade is picked.
+ */
+export function quoteColours(it: Item, shade: string | null): Shade[] {
+  const picked = shadeByName(it, shade);
+  if (picked) return [picked];
+  if (it.shades && it.real) return it.realName ? [[it.realName, it.real[0]]] : [["", it.real[0]], ["", it.real[1]]];
+  const main = it.yarns?.find(([, h]) => h === it.real?.[0]) ?? it.yarns?.[0];
+  return main ? [main] : [];
+}
+
 const PRODUCT_NAME: Partial<Record<Kind, string>> = {
   terry: "Terry Towel", napkins: "Napkin", bouquets: "Napkin Bouquet", jacquard: "Jacquard Chaddar", patta: "Patta Chaddar",
 };

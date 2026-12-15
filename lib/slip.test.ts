@@ -27,11 +27,13 @@ describe("slip text", () => {
     for (const it of Object.values(ITEMS)) {
       for (const [name, hex] of it.shades ?? []) expect(describeLine(L({ id: it.id, shade: name, hex })), it.id).toContain(`shade ${name} ${hex}`);
       if (it.shades) expect(describeLine(L({ id: it.id, shade: it.realName ?? "As shown" })), it.id).toContain(it.real![0]);
-      for (const [name, hex] of it.yarns ?? []) expect(describeLine(L({ id: it.id })), it.id).toContain(`${name} ${hex}`);
     }
     expect(describeLine(L({ id: "patta-border", shade: "Navy", hex: "#1B2F6B" }))).toBe(
-      "Patta Chaddar (Border Band), shade Navy #1B2F6B with Mustard #D4981F, Navy #1B2F6B, Brick Red #9C201C, Bottle Green #0C3B2A",
+      "Patta Chaddar (Border Band), shade Navy #1B2F6B",
     );
+    // only the main colour: the stripes come with the design
+    for (const it of Object.values(ITEMS)) if (it.kind === "patta" && it.id !== "patta") expect(describeLine(L({ id: it.id })).match(/#[0-9A-F]{6}/g), it.id).toHaveLength(1);
+    expect(describeLine(L({ id: "patta-redgreen" }))).toBe("Patta Chaddar (Red & Green Stripe), shade Brick Red #9C201C");
   });
 
   it("fits the longest slip inside what the form and the CRM accept", () =>
@@ -40,7 +42,7 @@ describe("slip text", () => {
   it("lays out one design for WhatsApp, with a link to it in its shade", () =>
     expect(waText([L({ id: "patta-border", shade: "Maroon", sizes: ["36″ × 72″"] })])).toBe(
       "Hello Padmalaya Terryweaves, please send me a quote for this design:\n\n*Patta Chaddar (Border Band)*\nColour: Maroon #7F1831\n" +
-      "Stripes: Mustard #D4981F, Navy #1B2F6B, Brick Red #9C201C, Bottle Green #0C3B2A\nSize: 36″ × 72″\nhttps://www.padmalayaterryweaves.com/d/patta-border",
+      "Size: 36″ × 72″\nhttps://www.padmalayaterryweaves.com/d/patta-border",
     ));
 
   it("names the product first, then the design", () => {
@@ -83,7 +85,8 @@ describe("slip email", () => {
   it("shows each design with its picture, colours, size and quantity", () => {
     const h = slipHtml(lines);
     expect(h.match(/<img /g)).toHaveLength(3);
-    for (const t of ["/share/t/patta-border--bottle-green.jpg", "1. Patta Chaddar (Border Band)", "#0C3B2A", "Mustard", "200", "/share/t/peacock--crimson.jpg", "3. Napkin Bouquet (Rose Cone)"]) expect(h).toContain(t);
+    for (const t of ["/share/t/patta-border--bottle-green.jpg", "1. Patta Chaddar (Border Band)", "#0C3B2A", "200", "/share/t/peacock--crimson.jpg", "3. Napkin Bouquet (Rose Cone)"]) expect(h).toContain(t);
+    expect(h).not.toContain("Mustard");
     expect(h).not.toContain("<b>x</b>"); // whatever a visitor sends is escaped
     expect(slipHtml([])).toBe("");
   });

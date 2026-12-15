@@ -16,13 +16,19 @@ const AREA: [F, string][] = [
   ["flag", "Check before acting (shown highlighted)"], ["notes", "Notes"], ["whatsappDraft", "WhatsApp draft"], ["emailDraft", "Email draft (start with a Subject: line)"],
 ];
 
+// the right keyboard on a phone
+const KEYS: Partial<Record<F, React.InputHTMLAttributes<HTMLInputElement>>> = {
+  mobile: { type: "tel", inputMode: "tel" }, email: { inputMode: "email", autoCapitalize: "none", autoCorrect: "off" },
+  value: { inputMode: "numeric" }, company: { autoCapitalize: "words" }, contact: { autoCapitalize: "words" }, city: { autoCapitalize: "words" },
+};
+
 export default function LeadForm({ lead, action, submit }: { lead?: Lead; action: (fd: FormData) => Promise<void>; submit: string }) {
   const v = (k: F) => (lead ? String(lead[k] ?? "") : "");
   return (
     <form action={action} className="adm-form">
       {lead && <input type="hidden" name="id" value={lead.id} />}
       {TEXT.slice(0, 2).map(([k, label, ph]) => (
-        <label key={k}>{label}<input name={k} defaultValue={v(k)} placeholder={ph} /></label>
+        <label key={k}>{label}<input name={k} {...KEYS[k]} autoComplete="off" defaultValue={v(k)} placeholder={ph} /></label>
       ))}
       {SELECT.map(([k, label, opts]) => (
         <label key={k}>{label}
@@ -36,7 +42,7 @@ export default function LeadForm({ lead, action, submit }: { lead?: Lead; action
       <label>Next follow-up<input type="date" name="nextFollowUp" defaultValue={v("nextFollowUp")} /></label>
       <label>Last contact<input type="date" name="lastContact" defaultValue={v("lastContact")} /></label>
       {TEXT.slice(2).map(([k, label, ph]) => (
-        <label key={k}>{label}<input name={k} defaultValue={v(k)} placeholder={ph} /></label>
+        <label key={k}>{label}<input name={k} {...KEYS[k]} autoComplete="off" defaultValue={v(k)} placeholder={ph} /></label>
       ))}
       {AREA.map(([k, label]) => (
         <label key={k} className="wide">{label}<textarea name={k} defaultValue={v(k)} rows={k === "flag" ? 2 : 4} /></label>

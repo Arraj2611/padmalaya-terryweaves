@@ -67,7 +67,7 @@ export default function Products() {
           <p>
             Every piece is made to order, in your size, weight, colours and packing.{" "}
             <span className="hint-hover">Move over a cloth</span>
-            <span className="hint-touch">Tap a cloth</span> to see its weave through a pick glass, the lens buyers use to
+            <span className="hint-touch">Hold a finger on a cloth</span> to see its weave through a pick glass, the lens buyers use to
             count threads, and try a colourway to see it re-woven.
           </p>
           <a className="btn btn-quiet head-cta" href="/catalogue">

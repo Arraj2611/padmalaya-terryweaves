@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import gsap from "gsap";
 import { imgSrc, largeSrc, mapSrc, shadeByName, type Item } from "@/lib/catalogue";
 import { Dye } from "@/lib/dye";
-import { attachLoupe, dyeYarn, hideLoupe, inspect, setYarn } from "@/lib/loupe";
+import { attachLoupe, dockLoupe, dyeYarn, hideLoupe, inspect, setYarn } from "@/lib/loupe";
 import { loadImage } from "@/lib/reveal";
 import { SLIP_MAX, waSlipLink, type SlipLine } from "@/lib/slip";
 import { useCatalogue, useCatalogueData, type SheetState } from "./CatalogueProvider";
@@ -130,7 +130,7 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   useEffect(() => {
     dyeRef.current = Dye.create(cvRef.current!);
     setGl(!!dyeRef.current);
-    return attachLoupe(artRef.current!);
+    return attachLoupe(artRef.current!, { touch: false }); // by touch: look mode, below
   }, []);
 
   // page behind: no scrolling; the pick glass reads the dyed canvas or the plain render
@@ -142,6 +142,67 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
     const art = artRef.current!;
     if (open && it) inspect.set(art, { img: dyed ? cvRef.current! : baseRef.current!, w: art.clientWidth, h: art.clientHeight, yarn: !!it.yarn });
   }, [open, it, dyed, ready]);
+
+  // Look mode, for touch: the lens fills the top of the sheet and the finger slides over the picture below it, so the
+  // hand never covers what's being looked at. Back, or Done, returns to the design.
+  const [look, setLook] = useState(false);
+  const slotRef = useRef<HTMLDivElement>(null), markRef = useRef<HTMLSpanElement>(null), at = useRef<[number, number]>([0.5, 0.5]);
+  const aim = (x: number, y: number) => {
+    const c = (v: number) => Math.min(0.97, Math.max(0.03, v)), m = markRef.current;
+    at.current = [c(x), c(y)];
+    if (!m || !slotRef.current) return;
+    m.style.left = `${at.current[0] * 100}%`;
+    m.style.top = `${at.current[1] * 100}%`;
+    dockLoupe(artRef.current!, slotRef.current, ...at.current, (w, h) => {
+      m.style.width = `${w * 100}%`;
+      m.style.height = `${h * 100}%`;
+    });
+  };
+  const aimRef = useRef(aim);
+  aimRef.current = aim;
+  const pick = (p: { clientX: number; clientY: number }): [number, number] => {
+    const r = artRef.current!.getBoundingClientRect();
+    return [(p.clientX - r.left) / r.width, (p.clientY - r.top) / r.height];
+  };
+  const startLook = (x = 0.5, y = 0.5) => {
+    at.current = [x, y];
+    setLook(true);
+    try {
+      history.pushState(history.state, "", location.href);
+    } catch {
+      /* some embedded browsers refuse history changes */
+    }
+  };
+  useEffect(() => {
+    if (!look) return;
+    const out = () => setLook(false), fit = () => {
+      dyeRef.current?.resize();
+      aimRef.current(...at.current);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      history.back();
+    };
+    const raf = requestAnimationFrame(fit);
+    addEventListener("popstate", out);
+    addEventListener("resize", fit);
+    addEventListener("keydown", key, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("popstate", out);
+      removeEventListener("resize", fit);
+      removeEventListener("keydown", key, true);
+      hideLoupe();
+      requestAnimationFrame(() => dyeRef.current?.resize());
+    };
+  }, [look]);
+  useEffect(() => {
+    if (!open) setLook(false);
+  }, [open]);
+  useEffect(() => {
+    if (look) aimRef.current(...at.current);
+  }, [look, dyed, ready, it]);
 
   // the large picture replaces the first one when it arrives, and the cloth goes under the yarn glass
   useEffect(() => {
@@ -249,11 +310,22 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
 
   // swipe to the next design; drag the picture down to close
   const touch = useRef<[number, number]>([0, 0]);
-  const start = (e: TouchEvent) => (touch.current = [e.touches[0].clientX, e.touches[0].clientY]);
+  const start = (e: TouchEvent) => {
+    touch.current = [e.touches[0].clientX, e.touches[0].clientY];
+    if (look) aim(...pick(e.touches[0]));
+  };
+  const slide = (e: TouchEvent) => {
+    if (look) aim(...pick(e.touches[0]));
+  };
   const end = (e: TouchEvent) => {
+    if (look) return;
     const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1];
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) onStep(dx < 0 ? 1 : -1);
     else if (dy > 90 && dy > Math.abs(dx) * 1.4) onClose();
+    else if (Math.hypot(dx, dy) < 10 && (e.target as Element).closest(".cat-art")) {
+      e.preventDefault();
+      startLook(...pick(e.changedTouches[0]));
+    }
   };
 
   // add to the slip: the picture flies to the visible count, which then bumps
@@ -285,19 +357,29 @@ export default function Sheet({ state, onShade, onStep, onClose }: Props) {
   return (
     <div id="cat-sheet" className={`cat-sheet${open ? " is-open" : ""}`} role="dialog" aria-modal="true" aria-labelledby="cat-sheet-title" aria-hidden={!open} inert={!open}>
       <div className="cat-veil" onClick={onClose} />
-      <div className="cat-panel" ref={panelRef}>
+      <div className={`cat-panel${look ? " is-looking" : ""}`} ref={panelRef}>
         <span className="cat-grab" aria-hidden="true" />
-        <div className="cat-sh-stage">
-          <div className="cat-art" ref={artRef} onTouchStart={start} onTouchEnd={end} style={it ? ({ aspectRatio: `${it.w} / ${it.h}`, "--ar": it.w / it.h } as CSSProperties) : undefined}>
+        <div className="cat-sh-stage" onTouchStart={start} onTouchMove={slide} onTouchEnd={end}>
+          {look && it && (
+            <div className="cat-look-top">
+              <b>{it.name}</b>
+              <button className="btn" type="button" onClick={() => history.back()}>Done</button>
+            </div>
+          )}
+          {look && <div className="cat-look-slot" ref={slotRef} />}
+          <div className="cat-art" ref={artRef} style={it ? ({ aspectRatio: `${it.w} / ${it.h}`, "--ar": it.w / it.h } as CSSProperties) : undefined}>
             {it && (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="cat-base" ref={baseRef} src={large} alt={`${it.name}: ${it.desc}`} width={it.w} height={it.h}
                 style={{ visibility: dyed ? "hidden" : "visible" }} />
             )}
             <canvas className="cat-dye" ref={cvRef} aria-hidden="true" style={{ display: dyed ? "block" : "none" }} />
+            {look && <span className="cat-look-mark" ref={markRef} aria-hidden="true" />}
           </div>
+          {look && <p className="cat-look-hint">Slide your finger over the cloth</p>}
           <div className="cat-sh-nav">
             <button className="cat-round" type="button" onClick={() => onStep(-1)} disabled={!many} aria-label="Previous design"><Arrow d="M15 5l-7 7 7 7" /></button>
+            <button className="cat-look-btn" type="button" onClick={() => startLook()}><Arrow d="M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21" /> See the weave</button>
             <button className="cat-round" type="button" onClick={() => onStep(1)} disabled={!many} aria-label="Next design"><Arrow d="M9 5l7 7-7 7" /></button>
           </div>
         </div>

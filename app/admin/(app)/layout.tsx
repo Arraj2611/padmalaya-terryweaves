@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { storeConfigured } from "@/lib/admin/store";
 import LotusMark from "@/components/LotusMark";
 import { SideNav, TabBar } from "@/components/admin/Nav";
+import AskTwice from "@/components/admin/AskTwice";
+import { Trail } from "@/components/admin/Trail";
 import { IExternal, IOut } from "@/components/admin/icons";
 import { signOut } from "../actions";
 
@@ -26,19 +28,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="side-me">
             <span className="side-me-dot">{who[0]?.toUpperCase()}</span>
             <span className="side-me-name">{who}</span>
-            <form action={signOut}><button type="submit" title={`Sign out ${me.email}`} aria-label="Sign out"><IOut size={18} /></button></form>
+            <form action={signOut}><AskTwice ask="Sign out?" busy="…" label={`Sign out ${me.email}`}><IOut size={18} /></AskTwice></form>
           </div>
         </div>
       </aside>
       <header className="mtop">
         <Link href="/admin" className="mtop-brand"><LotusMark className="mtop-lotus" /><span>Padmalaya</span></Link>
-        <form action={signOut}><button type="submit" className="mtop-out" aria-label={`Sign out ${me.email}`}><IOut size={20} /></button></form>
+        <form action={signOut}><AskTwice className="mtop-out" ask="Sign out?" busy="…" label={`Sign out ${me.email}`}><IOut size={20} /></AskTwice></form>
       </header>
       <main className="adm-main">
         {local && <p className="adm-flag">Running on this computer&apos;s disk store (no Blob token). Data saved here stays on this machine.</p>}
         {children}
       </main>
       <TabBar />
+      <Trail />
     </div>
   );
 }

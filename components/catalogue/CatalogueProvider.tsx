@@ -80,6 +80,8 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
     lastFocus.current?.focus({ preventScroll: true });
   }, []);
 
+  const shut = useCallback(() => close(), [close]); // a click handler would pass its event as fromPop
+
   const setShade = useCallback((shade: string | null) => {
     const s = sheetRef.current;
     if (!s) return;
@@ -99,7 +101,13 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
   }, [ITEMS, data]);
 
   const openItem = useCallback((id: string, from?: HTMLElement | null, shade?: string | null) => show(id, from ?? null, shade ?? null, true), [show]);
-  const openSlip = useCallback(() => setSlipOpen(true), []);
+  const slipOpenRef = useRef(false);
+  const openSlip = useCallback(() => {
+    if (slipOpenRef.current) return;
+    slipOpenRef.current = true;
+    setSlipOpen(true);
+    hist(() => history.pushState(history.state, "", location.href)); // so Back closes the slip, not the site
+  }, []);
 
   // buttons rendered on the server
   useEffect(() => {
@@ -127,6 +135,11 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
     if (dl) show(dl.id, null, dl.shade, false);
     else if (location.search.includes("d=")) hist(() => history.replaceState(history.state, "", here("")));
     const pop = () => {
+      if (slipOpenRef.current) {
+        slipOpenRef.current = false;
+        setSlipOpen(false);
+        return;
+      }
       const d = parseDeepLink(location.search, ITEMS);
       if (!d) close(true);
       else if (!sheetRef.current) show(d.id, null, d.shade, false);
@@ -139,13 +152,18 @@ export default function CatalogueProvider({ chapters, children }: { chapters: re
     () => ({ openItem, openSlip, slip, slipRef, record, addLine, removeLine, setQty }),
     [openItem, openSlip, slip, slipRef, record, addLine, removeLine, setQty],
   );
-  const closeSlip = useCallback(() => setSlipOpen(false), []);
+  const closeSlip = useCallback(() => {
+    if (!slipOpenRef.current) return;
+    slipOpenRef.current = false;
+    setSlipOpen(false);
+    hist(() => history.back());
+  }, []);
 
   return (
     <DataCtx.Provider value={data}>
     <Ctx.Provider value={api}>
       {children}
-      <Sheet state={sheet} onShade={setShade} onStep={step} onClose={close} />
+      <Sheet state={sheet} onShade={setShade} onStep={step} onClose={shut} />
       <SampleSlip open={slipOpen} onClose={closeSlip} />
     </Ctx.Provider>
     </DataCtx.Provider>
