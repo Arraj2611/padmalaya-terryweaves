@@ -9,12 +9,12 @@ const L = (o: Partial<SlipLine>): SlipLine => ({ id: "peacock", shade: "", hex: 
 
 describe("slip text", () => {
   it("describes a terry line", () =>
-    expect(describeLine(L({ shade: "Crimson", hex: "#DD2D4B", sizes: ["2754", "3060"], qty: "500" }))).toBe(
-      "Terry Towel (Peacock), shade Crimson #DD2D4B, sizes 2754, 3060, quantity 500",
+    expect(describeLine(L({ shade: "Crimson", hex: "#DD2D4B", sizes: ["1938", "3060"], qty: "500" }))).toBe(
+      "Terry Towel (Peacock), shade Crimson #DD2D4B, sizes 1938, 3060, quantity 500",
     ));
 
   it("describes a napkin and a bouquet", () => {
-    expect(describeLine(L({ id: "plain", sizes: ["12″ × 18″"] }))).toMatch(/^Napkin \(Plain\), colours as shown #[0-9A-F]{6} and #[0-9A-F]{6}, size 12″ × 18″$/);
+    expect(describeLine(L({ id: "plain", sizes: ["14″ × 21″"] }))).toMatch(/^Napkin \(Plain\), colours as shown #[0-9A-F]{6} and #[0-9A-F]{6}, size 14″ × 21″$/);
     expect(describeLine(L({ id: "cone" }))).toBe("Napkin Bouquet (Rose Cone)");
   });
 
@@ -117,11 +117,11 @@ describe("saved slip", () => {
   it("keeps only valid lines", () => {
     const raw = JSON.stringify([
       { id: "nope" },
-      { id: "peacock", hex: "red", sizes: ["2754", 7], qty: 5 },
+      { id: "peacock", hex: "red", sizes: ["1938", 7], qty: 5 },
       ...Array(40).fill({ id: "plain" }),
     ]);
     const out = parseSlip(raw);
-    expect(out[0]).toEqual({ id: "peacock", shade: "", hex: "", sizes: ["2754"], qty: "" });
+    expect(out[0]).toEqual({ id: "peacock", shade: "", hex: "", sizes: ["1938"], qty: "" });
     expect(out).toHaveLength(SLIP_MAX);
   });
 

@@ -15,7 +15,7 @@ const RANGE: Product[] = [
     name: "Terry Towels",
     marathi: "टेरी टॉवेल",
     desc: "Our own range, woven in Solapur: solid towels with bead, pinstripe, satin or honeycomb borders, heavy hotel towels, and yarn-dyed Jacquard, velour and polka-dot designs.",
-    specs: [["Sizes", "1421 · 1938 · 2754 · 3060 · 3672"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
+    specs: [["Sizes", "1421 · 1938 · 3060 · 3672"], ["Styles", "Eight designs, from solid to Jacquard"], ["Weight", "GSM to your spec"]],
     quote: "Terry towels",
     label: "Terry towel sample in the chosen design and colour"
   },
@@ -24,7 +24,7 @@ const RANGE: Product[] = [
     name: "Napkins",
     marathi: "नॅपकिन",
     desc: "Small terry napkins for salons, kitchens, hotels and gifting. Plain, raised squares, embroidered, zigzag or ribbed. Also rolled into napkin bouquets for weddings, events and gifting.",
-    specs: [["Sizes", "12″ × 18″ · 14″ × 21″ · 19″ × 32″"], ["Styles", "Plain, Square, Embroidered, Zigzag, Ribbed"], ["Colours", "Mixed or single shade"]],
+    specs: [["Sizes", "14″ × 21″ · 19″ × 32″"], ["Styles", "Plain, Square, Embroidered, Zigzag, Ribbed"], ["Colours", "Mixed or single shade"]],
     quote: "Napkins",
     label: "Terry napkin sample",
   },

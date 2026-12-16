@@ -38,12 +38,10 @@ export const MAT_SHADES: readonly Shade[] = [["Beige", "#CDB592"], ["White", "#F
 export const TERRY_SIZES: readonly SizeRow[] = [
   { code: "1421", inch: "14″ × 21″", cm: "36 × 53 cm", gsm: "50–130 GSM", use: "Napkin and hand", w: 36, h: 53 },
   { code: "1938", inch: "19″ × 38″", cm: "48 × 97 cm", gsm: "90–150 GSM", use: "Hand and gym", w: 48, h: 97 },
-  { code: "2754", inch: "27″ × 54″", cm: "69 × 137 cm", gsm: "250–350 GSM", use: "Bath", w: 69, h: 137 },
   { code: "3060", inch: "30″ × 60″", cm: "76 × 152 cm", gsm: "300–600 GSM", use: "Large bath", w: 76, h: 152 },
   { code: "3672", inch: "36″ × 72″", cm: "91 × 183 cm", gsm: "450–750 GSM", use: "Bath sheet", w: 91, h: 183 },
 ];
 export const NAPKIN_SIZES: readonly SizeRow[] = [
-  { code: "12″ × 18″", inch: "12″ × 18″", cm: "30 × 46 cm", w: 30, h: 46 },
   { code: "14″ × 21″", inch: "14″ × 21″", cm: "36 × 53 cm", w: 36, h: 53 },
   { code: "19″ × 32″", inch: "19″ × 32″", cm: "48 × 81 cm", w: 48, h: 81 },
 ];
@@ -110,7 +108,7 @@ const BATH: Item[] = [
   R("robe-waffle", "Waffle Robe", "Waffle weave", "A raised honeycomb weave, with a shawl collar, a tied belt and two patch pockets.", 0.9095, "A white waffle-weave bath robe on a wooden hanger, beside a swatch of its cloth"),
   R("robe-sheared", "Sheared Robe", "Sheared terry", "Terry with its loops cut for a smooth, velvety face, with a shawl collar, a tied belt and two patch pockets.", 0.9095, "A white sheared terry bath robe on a wooden hanger, beside a swatch of its cloth"),
   { id: "mat", kind: "bath", name: "Bath Mats", pile: "Greek-key border", desc: "Terry bath mats with a Greek-key border, for hotel bathrooms. Shown in royal blue; try the other five shades.", img: "mat", map: "m-mat", w: 894, h: 1034, yarn: yarn(210), L: [0.2602], real: ["#1E45C3", "#1E45C3"], realName: "Royal blue", alt: "A royal blue terry bath mat with a Greek-key border", shades: MAT_SHADES, sizesText: "Sizes to order", product: "Bath mats" },
-  { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", map: "m-bath-set", yarn: yarn(260), w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 2754, 3060 and 3672", product: "More than one" },
+  { id: "sets", kind: "bath", name: "Bath Sets", pile: "Robe, mat and towels", desc: "A robe, a mat and matching towels as one set, for hotel rooms, spas and salons.", img: "bath-set", map: "m-bath-set", yarn: yarn(260), w: 889, h: 1124, alt: "A bath set: a white robe, a blue Greek-key bath mat and two folded towels", sizesText: "Towels in 3060 and 3672", product: "More than one" },
 ];
 const JACQUARD: Item = {
   id: "jacquard", kind: "jacquard", name: "Jacquard Chaddars", pile: "Woven-in motifs",
@@ -165,10 +163,10 @@ const PATTAS: Item[] = [
 export const CHAPTERS: readonly Chapter[] = [
   { id: "terry", n: 1, title: "Terry Towels", tag: "Bale 1 of 6 · woven on our own looms", tone: "cotton", items: TERRY,
     lead: "Eleven designs in sheared velour, waffle, crinkle and piqué piles with shiny Jacquard borders, in the shades below or in yours.",
-    facts: [["Sizes", "1421 · 1938 · 2754 · 3060 · 3672"], ["Weight", "50 to 750 GSM, to your spec"], ["Shades", "12 shown here, or your own"]] },
+    facts: [["Sizes", "1421 · 1938 · 3060 · 3672"], ["Weight", "50 to 750 GSM, to your spec"], ["Shades", "12 shown here, or your own"]] },
   { id: "napkins", n: 2, title: "Napkins", tag: "Bale 2 of 6 · small terry, big orders", tone: "paper", items: NAPKINS,
-    lead: "For salons, kitchens, hotels, gyms and gifting, in five styles and three sizes.",
-    facts: [["Sizes", "12″ × 18″ · 14″ × 21″ · 19″ × 32″"], ["Styles", "Ribbed, zigzag, plain, square, embroidered"], ["Shades", "12 shown here, or your own"]] },
+    lead: "For salons, kitchens, hotels, gyms and gifting, in five styles and two sizes.",
+    facts: [["Sizes", "14″ × 21″ · 19″ × 32″"], ["Styles", "Ribbed, zigzag, plain, square, embroidered"], ["Shades", "12 shown here, or your own"]] },
   { id: "bouquets", n: 3, title: "Napkin Bouquets", tag: "Bale 3 of 6 · a gift that is still useful next week", tone: "shell", items: BOUQUETS,
     lead: "Napkins rolled into roses and wrapped as bouquets for weddings, events, felicitations and corporate gifting.",
     facts: [["Formats", "Baskets, cones and single stems"], ["Branding", "Logo print on request"], ["Orders", "Sold per piece"]] },

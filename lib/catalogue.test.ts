@@ -15,11 +15,11 @@ describe("catalogue data", () => {
 
   it("pins terry sizes and GSM", () =>
     expect(TERRY_SIZES.map((s) => [s.code, s.gsm])).toEqual([
-      ["1421", "50–130 GSM"], ["1938", "90–150 GSM"], ["2754", "250–350 GSM"], ["3060", "300–600 GSM"], ["3672", "450–750 GSM"],
+      ["1421", "50–130 GSM"], ["1938", "90–150 GSM"], ["3060", "300–600 GSM"], ["3672", "450–750 GSM"],
     ]));
 
   it("pins napkin, Jacquard and Patta sizes", () => {
-    expect(NAPKIN_SIZES.map((s) => s.inch)).toEqual(["12″ × 18″", "14″ × 21″", "19″ × 32″"]);
+    expect(NAPKIN_SIZES.map((s) => s.inch)).toEqual(["14″ × 21″", "19″ × 32″"]);
     expect(ITEMS.jacquard.sizes!.map((s) => s.code)).toEqual(["6090", "72100"]);
     expect(PATTA_SIZES.map((s) => s.code)).toEqual(["18″ × 120″", "36″ × 72″", "60″ × 90″", "8′ × 10′", "10′ × 10′", "15′ × 10′"]);
   });

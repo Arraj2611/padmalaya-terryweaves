@@ -20,8 +20,8 @@ describe("sizes to scale", () => {
 
   it("draws terry to true relative scale", () => {
     const l = layoutScale("terry", 1096);
-    expect(Math.abs(l.pieces[4].h / l.pieces[0].h / (183 / 53) - 1)).toBeLessThan(0.005);
-    expect(Math.abs(l.pieces[4].h / l.person.h / (183 / 170) - 1)).toBeLessThan(0.005);
+    expect(Math.abs(l.pieces[3].h / l.pieces[0].h / (183 / 53) - 1)).toBeLessThan(0.005);
+    expect(Math.abs(l.pieces[3].h / l.person.h / (183 / 170) - 1)).toBeLessThan(0.005);
   });
 
   it("fills the host width for patta, never under 560", () => {
@@ -62,9 +62,9 @@ describe("sizes to scale", () => {
 
   it("labels each kind", () => {
     const t = layoutScale("terry", 1096), n = layoutScale("napkins", 1096), p = layoutScale("patta", 1096);
-    expect(t.pieces.map((x) => [x.label, x.sub])).toEqual([["1421", "14″ × 21″"], ["1938", "19″ × 38″"], ["2754", "27″ × 54″"], ["3060", "30″ × 60″"], ["3672", "36″ × 72″"]]);
-    expect(n.pieces.map((x) => x.label)).toEqual(["12″ × 18″", "14″ × 21″", "19″ × 32″"]);
-    expect(n.pieces[0].sub).toBe("30 × 46");
+    expect(t.pieces.map((x) => [x.label, x.sub])).toEqual([["1421", "14″ × 21″"], ["1938", "19″ × 38″"], ["3060", "30″ × 60″"], ["3672", "36″ × 72″"]]);
+    expect(n.pieces.map((x) => x.label)).toEqual(["14″ × 21″", "19″ × 32″"]);
+    expect(n.pieces[0].sub).toBe("36 × 53");
     expect(p.pieces[0]).toMatchObject({ label: "18″ × 120″", sub: "46 × 305", aria: "18″ × 120″, 46 × 305 cm" });
     expect([t.fontSize, n.fontSize, p.fontSize]).toEqual([15, 15, 14]);
     expect([t.height, p.height]).toEqual([280, 300]);
