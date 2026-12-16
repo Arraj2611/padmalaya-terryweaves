@@ -68,10 +68,10 @@ const N = (id: string, file: string, name: string, pile: string, desc: string, w
   id, kind: "napkins", name, pile, desc, img: `n-${file}`, map: `m-${file}`, yarn: yarn(150, file), w, h, L, real, alt: `${name} napkins, ${pile.toLowerCase()}`,
   shades: SHADES, sizes: NAPKIN_SIZES, product: "Napkins",
 });
-const BOUQUET_NOTE = "Logo print on request. Sold per piece, with a minimum of about 20 pieces depending on the order.";
+const BOUQUET_NOTE = "Logo print on request. Sold per piece.";
 const B = (id: string, name: string, pile: string, desc: string, w: number, h: number): Item => ({
   id, kind: "bouquets", name, pile, desc, img: `b-${id}`, w, h, alt: `${name}: ${desc}`, note: BOUQUET_NOTE,
-  sizesText: "Per piece, minimum about 20", product: "Napkin bouquets",
+  sizesText: "Per piece", product: "Napkin bouquets",
 });
 
 const TERRY: Item[] = [
@@ -171,7 +171,7 @@ export const CHAPTERS: readonly Chapter[] = [
     facts: [["Sizes", "12″ × 18″ · 14″ × 21″ · 19″ × 32″"], ["Styles", "Ribbed, zigzag, plain, square, embroidered"], ["Shades", "12 shown here, or your own"]] },
   { id: "bouquets", n: 3, title: "Napkin Bouquets", tag: "Bale 3 of 6 · a gift that is still useful next week", tone: "shell", items: BOUQUETS,
     lead: "Napkins rolled into roses and wrapped as bouquets for weddings, events, felicitations and corporate gifting.",
-    facts: [["Formats", "Baskets, cones and single stems"], ["Branding", "Logo print on request"], ["Orders", "Per piece, minimum about 20, by order type"]] },
+    facts: [["Formats", "Baskets, cones and single stems"], ["Branding", "Logo print on request"], ["Orders", "Sold per piece"]] },
   { id: "bath", n: 4, title: "Bath Linen", tag: "Bale 4 of 6 · for hotels, spas and salons", tone: "mist", items: BATH,
     lead: "Robes in terry, waffle and sheared terry, Greek-key bath mats, and sets matched with our towels.",
     facts: [["Robes", "Terry, waffle or sheared; white or cream"], ["Mats", "Greek-key border, six shades"], ["Sets", "Towels, robe and mat as one set"]] },
