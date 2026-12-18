@@ -398,11 +398,20 @@ export function rowsToInputs(rows: string[][]): { inputs: LeadInput[]; unknown: 
   return { inputs, unknown };
 }
 
-/** Same company and same mobile (or same email) means the same lead. */
+/** Same mobile and a matching company, or the same email, means the same lead. Company names match when one, without
+ * anything in brackets, contains the other ("Bhilosa" and "Bhilosa Industries"; "Sassle" and "Sassle (A Custom Print House)").
+ * One mobile with a really different company stays two leads (an owner with two shops) unless the email is the same too. */
 export function sameLead(a: Pick<Lead, "company" | "mobile" | "email">, b: LeadInput): boolean {
-  const n = (s?: string) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const n = (s?: string) => (s ?? "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
   const m = (s?: string) => (s ?? "").replace(/\D/g, "").slice(-10);
-  if (b.mobile && m(a.mobile) && m(a.mobile) === m(b.mobile)) return n(a.company) === n(b.company) || !b.company;
-  if (b.email && a.email && a.email.toLowerCase() === b.email.toLowerCase()) return true;
+  const e = (s?: string) => (s ?? "").trim().toLowerCase();
+  if (b.email && a.email && e(a.email) === e(b.email)) return true;
+  if (b.mobile && m(a.mobile) && m(a.mobile) === m(b.mobile)) {
+    if (!b.company) return true;
+    const x = n(a.company), y = n(b.company);
+    if (x === y) return true;
+    const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+    return short.length >= 4 && long.includes(short);
+  }
   return false;
 }

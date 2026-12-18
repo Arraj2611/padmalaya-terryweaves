@@ -56,6 +56,18 @@ describe("CSV", () => {
     expect(sameLead(a, { company: "Acme Uniforms" })).toBe(false);
   });
 
+  it("matches a second card whose company is spelt a little differently", () => {
+    const a = { company: "Bhilosa Industries", mobile: "+919952800103", email: "duraim@bhilosa.com" };
+    expect(sameLead(a, { company: "Bhilosa", mobile: "+919952800103" })).toBe(true);
+    expect(sameLead({ ...a, company: "Sassle" }, { company: "Sassle (A Custom Print House)", mobile: "9952800103" })).toBe(true);
+    expect(sameLead({ ...a, company: "Uni-Fab (S.Kumars fabrics)" }, { company: "Uni-Fab (S.Kumars dealer)", mobile: "9952800103" })).toBe(true);
+    expect(sameLead({ ...a, company: "Jayasree Silks" }, { company: "Panchajanya Distributors / Jayasree Silks", mobile: "9952800103" })).toBe(true);
+    // a different name on the same mobile is still caught by the email
+    expect(sameLead({ ...a, company: "Vibha Designs" }, { company: "Vibha The Boutique", mobile: "9952800103", email: " DURAIM@bhilosa.com" })).toBe(true);
+    // one owner, two different shops, no shared email: two leads
+    expect(sameLead({ company: "Rekha Textiles", mobile: "9360005857", email: "" }, { company: "Lavanya Matching Centre", mobile: "9360005857" })).toBe(false);
+  });
+
   it("exports safely and round-trips through the importer", () => {
     const l = newLead({ company: "=HYPERLINK(1)", contact: "Ravi", notes: 'Line one\nsaid "yes"' }, new Date("2026-12-14T00:00:00Z"));
     const csv = toCsv([l]);
